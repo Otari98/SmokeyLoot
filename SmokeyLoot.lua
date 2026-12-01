@@ -174,6 +174,9 @@ local Patterns = {
 
 local CurrentTab = "DATABASE"
 
+local AddonName = "SmokeyLoot"
+local AddonMessageMaxLength = 512 - string.len(AddonName.."\t")
+
 local CurrentLootSource = nil
 local Master = nil
 local PullingFrom = nil
@@ -837,7 +840,7 @@ local lookup = {}
 local incomingDB = {}
 function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 	if event == "ADDON_LOADED" then
-		if arg1 ~= "SmokeyLoot" then return end
+		if arg1 ~= AddonName then return end
 		this:UnregisterEvent(event)
 
 		if not SMOKEYLOOT then SMOKEYLOOT = {} end
@@ -905,7 +908,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 		local isMLmethod
 		Master, isMLmethod = SmokeyLoot.GetLootMasterName()
 		if isMLmethod and (not Master or Master == UNKNOWN) then
-			SendAddonMessage("SmokeyLoot", "GET_ML", "RAID")
+			SendAddonMessage(AddonName, "GET_ML", "RAID")
 		end
 		SmokeyLoot.RegisterTargetChange()
 		debugprint(event, "master:", Master, "isMLmethod:", isMLmethod)
@@ -1142,7 +1145,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 					local key = "rolled"..(roll ~= max and roll or "100")
 					local soundFile = Sounds[key][math.random(table.getn(Sounds[key]))]
 					if soundFile then
-						SendAddonMessage("SmokeyLoot", "playsound;"..soundFile..";", "RAID")
+						SendAddonMessage(AddonName, "playsound;"..soundFile..";", "RAID")
 					end
 				end
 				SmokeyLoot.AlertAnimation(player, roll)
@@ -1167,7 +1170,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 		Master, isMLmethod = SmokeyLoot.GetLootMasterName()
 
 		if isMLmethod and (not Master or Master == UNKNOWN) then
-			SendAddonMessage("SmokeyLoot", "GET_ML", "RAID")
+			SendAddonMessage(AddonName, "GET_ML", "RAID")
 		end
 
 		debugprint(event, "master:", Master, "isMLmethod:", isMLmethod, "CurrentLootSource:", CurrentLootSource)
@@ -1251,7 +1254,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 	-- 	end
 
 	elseif event == "CHAT_MSG_ADDON" then
-		if arg1 ~= "SmokeyLoot" then return end
+		if arg1 ~= AddonName then return end
 
 		local message = arg2
 		local channel = arg3
@@ -1262,7 +1265,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 				-- starting roll, show popup
 				local _, _, id, name, texture, candidatesSR, candidates, count, quality, link = string.find(message, "StartRoll:(%d*);(.*);(.*);(.*);(.*);(%d*);(%d*);(.*)")
 
-				if not string.find(candidates or "", UnitName("player")) then
+				if not string.find(candidates or "", UnitName("player"), 1, true) then
 					return
 				end
 
@@ -1309,7 +1312,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 			elseif sender ~= UnitName("player") then
 				if message == "REPORT_ADDON_VERSION" then
 					debugprintf("[%s] %s", sender, message)
-					SendAddonMessage("SmokeyLoot", "V_"..GetAddOnMetadata("SmokeyLoot", "Version"), "RAID")
+					SendAddonMessage(AddonName, "V_"..GetAddOnMetadata(AddonName, "Version"), "RAID")
 
 				elseif string.find(message, "^V_") then
 					local v = tonumber(string.sub(message, 3))
@@ -1320,7 +1323,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 					-- share loot master name
 					local name = SmokeyLoot.GetLootMasterName()
 					if name then
-						SendAddonMessage("SmokeyLoot", "ML_"..name, "RAID")
+						SendAddonMessage(AddonName, "ML_"..name, "RAID")
 					end
 					debugprintf("[%s] %s", sender, message)
 
@@ -1390,7 +1393,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 				local date = SMOKEYLOOT.DATABASE.date
 				if date == SmokeyLoot.GetRemoteVersion() then
 					DBSyncInitiator = sender
-					SendAddonMessage("SmokeyLoot", "VDB_"..date, "GUILD")
+					SendAddonMessage(AddonName, "VDB_"..date, "GUILD")
 				end
 				return
 			end
@@ -1399,7 +1402,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 				local _, _, date = string.find(message, "^VDB_(%d+)")
 				local remote = SmokeyLoot.GetRemoteVersion()
 				if tonumber(date) == remote and SMOKEYLOOT.DATABASE.date < remote and not DBSyncInProgress then
-					SendAddonMessage("SmokeyLoot", "PULL_FROM_"..sender, "GUILD")
+					SendAddonMessage(AddonName, "PULL_FROM_"..sender, "GUILD")
 				end
 				return
 			end
@@ -1415,7 +1418,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 				local _, _, date, max = string.find(message, "start;(%d+);(%d+)")
 				-- local remote = SmokeyLoot.GetRemoteVersion()
 
-				if tonumber(max) > 0 and SMOKEYLOOT.DATABASE.date < tonumber(date) then
+				if tonumber(max) > 0 and SMOKEYLOOT.DATABASE.date < tonumber(date) and not PullingFrom then
 					arraywipe(incomingDB)
 					incomingDB.totalEntries = tonumber(max)
 					incomingDB.date = tonumber(date)
@@ -1729,7 +1732,7 @@ function SmokeyLoot.Entry_OnEnter(self)
 		end
 
 	elseif CurrentTab == "RAID" then
-		if itemID > 0 then
+		if itemID > 0 and data.bonus > -1 then
 			GameTooltip:SetHyperlink("item:"..itemID)
 			local itemName, itemLink, itemQuality, itemLevel, itemType, itemSubType, itemCount, itemEquipLoc, itemTexture = GetItemInfo(itemID)
 			self.Text:SetText(itemName or "???")
@@ -2093,7 +2096,25 @@ function SmokeyLoot.StartOrEndRoll(slot)
 		else
 			SendChatMessage("Starting roll on "..link, IsRaidOfficer() and "RAID_WARNING" or "RAID")
 		end
-		SendAddonMessage("SmokeyLoot", string.format("StartRoll:%d;%s;%s;%s;%s;%d;%d;%s", itemID, itemName, itemTexture, SmokeyItem.candidatesSR, SmokeyItem.candidates, itemCount, itemQuality, link), "RAID")
+
+		local msg = string.format("StartRoll:%d;%s;%s;%s;%s;%d;%d;%s", itemID, itemName, itemTexture, SmokeyItem.candidatesSR, SmokeyItem.candidates, itemCount, itemQuality, link)
+		if string.len(msg) <= AddonMessageMaxLength then
+			SendAddonMessage(AddonName, msg, "RAID")
+		else
+            -- TODO: find a better way to handle long messages
+            -- maybe drop fields that listeners can get from GetItemInfo()
+            -- but that will be backward incompatible version again...
+
+            -- send separate message for sr candidates
+            for i = table.getn(Candidates), 1, -1 do
+                if arrcontains(SRCandidates, Candidates[i]) then table.remove(Candidates, i) end
+            end
+			msg = string.format("StartRoll:%d;%s;%s;%s;%s;%d;%d;%s", itemID, itemName, itemTexture, "", table.concat(Candidates, ","), itemCount, itemQuality, link)
+			SendAddonMessage(AddonName, msg, "RAID")
+            local c = table.concat(SRCandidates, ",")
+			msg = string.format("StartRoll:%d;%s;%s;%s;%s;%d;%d;%s", itemID, itemName, itemTexture, c, c, itemCount, itemQuality, link)
+			SendAddonMessage(AddonName, msg, "RAID")
+		end
 		LootSourceFrame:Show()
 
 	else
@@ -2139,7 +2160,7 @@ end
 function SmokeyLoot.CancelRoll(success)
 	SmokeyLootPopupFrame:Hide()
 	if IsMasterLooter() then
-		SendAddonMessage("SmokeyLoot", "EndRoll"..(not success and "1" or "0"), "RAID")
+		SendAddonMessage(AddonName, "EndRoll"..(not success and "1" or "0"), "RAID")
 	end
 	SmokeyItem:Reset()
 	SmokeyLoot.UpdateMLFrame()
@@ -2149,7 +2170,7 @@ function SmokeyLoot.CancelRoll(success)
 end
 
 function SmokeyLoot.MLFrameOnShow()
-	if CurrentLootSource == "chest" or SmokeyLoot.NonTradeableBosses[UnitName("target")] then
+	if --[[CurrentLootSource == "chest" or ]]SmokeyLoot.NonTradeableBosses[UnitName("target")] then
 		SmokeyLootMLFrameIgnoreTmog:SetChecked(true)
 		debugprint("Non-tradeable loot")
 	end
@@ -2177,7 +2198,7 @@ function SmokeyLoot.UpdateMLFrame()
 				local itemIcon, itemName, itemCount, quality = GetLootSlotInfo(i)
 				local button = _G["SmokeyLootMLFrameLoot"..buttonIndex]
 				if not button then
-					button = CreateFrame("Button", "$parentLoot"..buttonIndex, SmokeyLootMLFrame, "SmokeyLootButtonTemplate")
+					button = CreateFrame("Button", "SmokeyLootMLFrameLoot"..buttonIndex, SmokeyLootMLFrame, "SmokeyLootButtonTemplate")
 					button:SetPoint("TOPLEFT", "SmokeyLootMLFrameLoot"..(buttonIndex-1), "BOTTOMLEFT", 0, -5)
 					button:SetID(buttonIndex)
 					LootButtonsMax = buttonIndex
@@ -2254,46 +2275,36 @@ end
 
 function SmokeyLoot.Import()
 	local text = strtrim(SmokeyImportText:GetText())
-	-- text = string.gsub(text, ',"', ",")
-	-- text = string.gsub(text, '",', ",")
-
-	local split = strsplit(text, "\n")
 
 	SMOKEYLOOT.RAID.isPlusOneRaid = SmokeyLootImportFrameEnablePlusOne:GetChecked() and true or false
 	SMOKEYLOOT.RAID.isBongoAltRaid = SmokeyLootImportFrameEnableBongoAltRule:GetChecked() and true or false
 
-	for i = 1, table.getn(split) do
-		local _, _, id, char = string.find(split[i], "^(%d+),(.+)$")
-		if id then
-			-- get players bonus on this item
-			local bonus = 0
-			for k, v in ipairs(SMOKEYLOOT.DATABASE) do
-				if v.itemID == tonumber(id) and v.char == char then
-					bonus = v.bonus
-					break
-				end
-			end
-			-- disable if player is not in the raid
-			local enabled = false
-			for j = 1, 40 do
-				local name, rank, subgroup, level, class, fileName, zone, online, isDead = GetRaidRosterInfo(j)
-				if name and name == char then enabled = true; break end
-			end
-			local index = arrcontains(SMOKEYLOOT.RAID, char)
-			if index then
-				-- if player found in the list, just refresh item
-				SMOKEYLOOT.RAID[index].itemID = tonumber(id)
-				SMOKEYLOOT.RAID[index].bonus = bonus
-			else
-				table.insert(SMOKEYLOOT.RAID, { char = char, itemID = tonumber(id), bonus = bonus, pluses = 0, enabled = enabled })
-			end
+    local numRaidMembers = GetNumRaidMembers()
+    local raidMembers = {}
+    for i = 1, numRaidMembers do raidMembers[GetRaidRosterInfo(i)] = true end
+
+	for id, char in string.gfind(text, "(%d+),(%a+)") do
+		id = tonumber(id)
+		-- get players bonus on this item
+		local bonus = 0
+		for _, data in ipairs(SMOKEYLOOT.DATABASE) do
+			if data.itemID == id and data.char == char then bonus = data.bonus; break end
+		end
+
+		local index = arrcontains(SMOKEYLOOT.RAID, char)
+		if index then
+			-- if player found in the list, just refresh item
+			SMOKEYLOOT.RAID[index].itemID = id
+			SMOKEYLOOT.RAID[index].bonus = bonus
+		else
+            -- disable if player is not in the raid
+			table.insert(SMOKEYLOOT.RAID, { char = char, itemID = id, bonus = bonus, pluses = 0, enabled = raidMembers[char] })
 		end
 	end
 
 	-- add raid members without SR
-	for i = 1, 40 do
-		local name, rank, subgroup, level, class, fileName, zone, online, isDead = GetRaidRosterInfo(i)
-		if name and not arrcontains(SMOKEYLOOT.RAID, name) then
+	for name in pairs(raidMembers) do
+		if not arrcontains(SMOKEYLOOT.RAID, name) then
 			table.insert(SMOKEYLOOT.RAID, { char = name, itemID = 0, bonus = 0, pluses = 0, enabled = true })
 		end
 	end
@@ -2491,7 +2502,7 @@ function SmokeyLoot.PullDB()
 		PullingFrom = nil
 		SmokeyLootPullButton:Disable()
 		printf("Requesting database...")
-		SendAddonMessage("SmokeyLoot", "GET_DB_LATEST", "GUILD")
+		SendAddonMessage(AddonName, "GET_DB_LATEST", "GUILD")
 	end
 
 	QueueFunction(3, function()
@@ -2525,7 +2536,7 @@ function SmokeyLoot.PushDB()
 
 	if table.getn(uniqueItems) == 0 then return end
 
-	SendAddonMessage("SmokeyLoot", "start;"..SMOKEYLOOT.DATABASE.date..";"..table.getn(SMOKEYLOOT.DATABASE), "GUILD")
+	SendAddonMessage(AddonName, "start;"..SMOKEYLOOT.DATABASE.date..";"..table.getn(SMOKEYLOOT.DATABASE), "GUILD")
 	Pushing = true
 
 	if DBSyncInitiator then
@@ -2536,13 +2547,13 @@ function SmokeyLoot.PushDB()
 	local dbPushFrame = SmokeyLootDBPushFrame or CreateFrame("Frame", "SmokeyLootDBPushFrame")
 	dbPushFrame:SetScript("OnUpdate", function()
 		if uniqueItems[i] then
-			SendAddonMessage("SmokeyLoot", i.."="..uniqueItems[i], "GUILD")
+			SendAddonMessage(AddonName, i.."="..uniqueItems[i], "GUILD")
 		end
 		i = i + 1
 
 		if i > table.getn(uniqueItems) then
 			dbPushFrame:SetScript("OnUpdate", nil)
-			SendAddonMessage("SmokeyLoot", "end;"..SMOKEYLOOT.DATABASE.date, "GUILD")
+			SendAddonMessage(AddonName, "end;"..SMOKEYLOOT.DATABASE.date, "GUILD")
 			Pushing = false
 			DBSyncInitiator = nil
 			printf("Database is shared.")
@@ -2555,7 +2566,7 @@ function SmokeyLoot.PushRaid(clear)
 	if not IsMasterLooter() then return end
 
 	if clear then
-		SendAddonMessage("SmokeyLoot", "R_clear", "RAID")
+		SendAddonMessage(AddonName, "R_clear", "RAID")
 		return
 	end
 
@@ -2572,18 +2583,18 @@ function SmokeyLoot.PushRaid(clear)
 
 	if table.getn(messages) == 0 then return end
 
-	SendAddonMessage("SmokeyLoot", "R_start;"..(SMOKEYLOOT.RAID.isPlusOneRaid and 1 or 0)..";"..(SMOKEYLOOT.RAID.isBongoAltRaid and 1 or 0), "RAID")
+	SendAddonMessage(AddonName, "R_start;"..(SMOKEYLOOT.RAID.isPlusOneRaid and 1 or 0)..";"..(SMOKEYLOOT.RAID.isBongoAltRaid and 1 or 0), "RAID")
 
 	local i = 1
 	local raidPushFrame = SmokeyLootRaidPushFrame or CreateFrame("Frame", "SmokeyLootRaidPushFrame")
 	raidPushFrame:SetScript("OnUpdate", function()
 		if messages[i] then
-			SendAddonMessage("SmokeyLoot", messages[i], "RAID")
+			SendAddonMessage(AddonName, messages[i], "RAID")
 		end
 		i = i + 1
 		if i > table.getn(messages) then
 			raidPushFrame:SetScript("OnUpdate", nil)
-			SendAddonMessage("SmokeyLoot", "R_end", "RAID")
+			SendAddonMessage(AddonName, "R_end", "RAID")
 		end
 	end)
 end
@@ -3005,14 +3016,14 @@ SlashCmdList.SMOKEYLOOT = function(cmd)
 
 		printf("Starting addon version check.")
 
-		SendAddonMessage("SmokeyLoot", "REPORT_ADDON_VERSION", "RAID")
+		SendAddonMessage(AddonName, "REPORT_ADDON_VERSION", "RAID")
 
 		QueueFunction(3, function()
 			local outdated = ""
 			local noAddon = ""
 			local same = ""
 			local higher = ""
-			local myVersion = tonumber(GetAddOnMetadata("SmokeyLoot", "Version"))
+			local myVersion = tonumber(GetAddOnMetadata(AddonName, "Version"))
 
 			for k, v in pairs(SmokeyAddonVersions) do
 				if k ~= UnitName("player") then
