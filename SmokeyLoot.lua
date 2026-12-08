@@ -1279,8 +1279,10 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 				SmokeyLootPopupFrameName:SetTextColor(r, g, b)
 				SmokeyItem.id = tonumber(id)
 				SmokeyItem.link = link
-				SmokeyItem.candidatesSR = candidatesSR
-				SmokeyItem.candidates = candidates
+                if sender ~= UnitName("player") then
+                    SmokeyItem.candidatesSR = candidatesSR
+                    SmokeyItem.candidates = candidates
+                end
 				CacheItem(SmokeyItem.id)
 
 				if MyHRItemIDs[SmokeyItem.id] then
@@ -1850,7 +1852,7 @@ ChatFrame_OnHyperlinkShow = function(link, text, button)
 		return __ChatFrame_OnHyperlinkShow(link, text, button)
 	end
 	local name = string.sub(link, 8)
-	if name and strlen(name) > 0 then
+	if name and string.len(name) > 0 then
 		name = string.gsub(name, "([^%s]*)%s+([^%s]*)%s+([^%s]*)", "%3")
 		name = string.gsub(name, "([^%s]*)%s+([^%s]*)", "%2")
 	end
@@ -1865,7 +1867,7 @@ ChatFrame_OnHyperlinkShow = function(link, text, button)
 	if itemName and itemID then
 		SmokeyLootEditEntryFrameItemName:SetText(strtrim(itemName))
 		SmokeyLootEditEntryFrameEditBox2:SetNumber(itemID)
-	elseif name and strlen(name) > 0 then
+	elseif name and string.len(name) > 0 then
 		SmokeyLootEditEntryFrameEditBox3:SetText(name)
 		local id = SmokeyLootEditEntryFrameEditBox2:GetNumber()
 		if id then
@@ -2279,9 +2281,8 @@ function SmokeyLoot.Import()
 	SMOKEYLOOT.RAID.isPlusOneRaid = SmokeyLootImportFrameEnablePlusOne:GetChecked() and true or false
 	SMOKEYLOOT.RAID.isBongoAltRaid = SmokeyLootImportFrameEnableBongoAltRule:GetChecked() and true or false
 
-    local numRaidMembers = GetNumRaidMembers()
     local raidMembers = {}
-    for i = 1, numRaidMembers do raidMembers[GetRaidRosterInfo(i)] = true end
+    for i = 1, GetNumRaidMembers() do raidMembers[GetRaidRosterInfo(i)] = true end
 
 	for id, char in string.gfind(text, "(%d+),(%a+)") do
 		id = tonumber(id)
@@ -2298,7 +2299,7 @@ function SmokeyLoot.Import()
 			SMOKEYLOOT.RAID[index].bonus = bonus
 		else
             -- disable if player is not in the raid
-			table.insert(SMOKEYLOOT.RAID, { char = char, itemID = id, bonus = bonus, pluses = 0, enabled = raidMembers[char] })
+			table.insert(SMOKEYLOOT.RAID, { char = char, itemID = id, bonus = bonus, pluses = 0, enabled = raidMembers[char] ~= nil })
 		end
 	end
 
@@ -2984,11 +2985,11 @@ function SmokeyLoot.AnnounceLoot()
 			firstSent = true
 		end
 
-		local length = strlen(msg)
+		local length = string.len(msg)
 
-		while LootLinks[i] and length + strlen(LootLinks[i]) <= ChatFrameEditBox:GetMaxLetters() do
+		while LootLinks[i] and length + string.len(LootLinks[i]) <= ChatFrameEditBox:GetMaxLetters() do
 			msg = msg..LootLinks[i]
-			length = strlen(msg)
+			length = string.len(msg)
 			i = i + 1
 		end
 
