@@ -69,6 +69,25 @@
 			</OnClick>
 		</Scripts>
 	</Button>
+    <Button name="SmokeyLootScrollFrameButtonTemplate" inherits="SmokeyLootEntryTemplate" virtual="true">
+		<Size x="300" y="16"/>
+		<ButtonText name="$parentText">
+			<Size x="140" y="15"/>
+			<Anchors>
+				<Anchor point="LEFT" relativeTo="$parentIcon" relativePoint="LEFT"><Offset x="2" y="1"/></Anchor>
+			</Anchors>
+		</ButtonText>
+		<Scripts>
+			<OnEnter>
+                this:SetBackdropColor(1, 1, 1, 0.5)
+			</OnEnter>
+			<OnLeave>
+                this:SetBackdropColor(1, 1, 1, 0.2)
+			</OnLeave>
+			<OnClick>
+			</OnClick>
+		</Scripts>
+    </Button>
 	<Button name="SmokeyRollButtonTemplate" inherits="UIPanelButtonTemplate2" virtual="true">
 		<Size x="64" y="28"/>
 		<Scripts>
@@ -210,7 +229,7 @@
 				this.hasItem = 1
 			</OnLoad>
 			<OnEnter>
-				SmokeyLoot.Button_OnEnter()
+				SmokeyLoot.Button_OnEnter(this)
 			</OnEnter>
 			<OnLeave>
 				GameTooltip:Hide()
@@ -220,7 +239,7 @@
 				CursorOnUpdate()
 			</OnUpdate>
 			<OnClick>
-				SmokeyLoot.Button_OnClick()
+				SmokeyLoot.Button_OnClick(this)
 			</OnClick>
 		</Scripts>
 	</Button>

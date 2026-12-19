@@ -84,8 +84,13 @@
 					<TileSize val="32"/>
 				</Backdrop> -->
 				<Scripts>
+                    <OnLoad>
+                        ScrollFrame_OnLoad()
+                        SmokeyLootScrollFrame.values = { 0, 0, 0 }
+                    </OnLoad>
 					<OnVerticalScroll>
 						FauxScrollFrame_OnVerticalScroll(16, SmokeyLoot.UpdateFrame)
+                        SmokeyLootScrollFrame.values[SmokeyLootFrame.selectedTab or 1] = SmokeyLootScrollFrame:GetVerticalScroll()
 					</OnVerticalScroll>
 					<OnShow>
 						SmokeyLoot.UpdateFrame()
@@ -235,9 +240,6 @@
 					<OnLoad>
 						this:Disable()
 					</OnLoad>
-					<OnShow>
-						SmokeyLoot.EnableRaidControls()
-					</OnShow>
 					<OnClick>
 						SmokeyLoot.ClearButton_OnClick()
 					</OnClick>
@@ -254,9 +256,6 @@
 					<OnLoad>
 						this:Disable()
 					</OnLoad>
-					<OnShow>
-						SmokeyLoot.AddButton_OnShow()
-					</OnShow>
 					<OnClick>
 						SmokeyLoot.AddButton_OnClick()
 					</OnClick>
@@ -525,6 +524,10 @@
 					<OnHide>
 						SmokeyLoot.EditEntryFrame_OnHide()
 					</OnHide>
+                    <OnShow>
+                        local dialog = StaticPopup_FindVisible("SMOKEYLOOT_IMPORT_CANCEL") or (SmokeyLootDialogFrame:IsVisible() and SmokeyLootDialogFrame)
+                        if dialog then dialog:Hide() end
+                    </OnShow>
 					<OnDragStart>
 						this:StartMoving()
 					</OnDragStart>
@@ -1095,7 +1098,7 @@
 				</Layers>
 				<Scripts>
 					<OnShow>
-						this:SetChecked(SMOKEYLOOT.RAID.isPlusOneRaid == nil and true or SMOKEYLOOT.RAID.isPlusOneRaid)
+						this:SetChecked(bit.band(SMOKEYLOOT.RAID.flags or 0, SmokeyLoot.RAID_FLAG_PLUS_ONE) ~= 0)
 					</OnShow>
 				</Scripts>
 			</CheckButton>
@@ -1119,7 +1122,11 @@
 				</Layers>
 				<Scripts>
 					<OnShow>
-						this:SetChecked(SMOKEYLOOT.RAID.isBongoAltRaid == nil and false or SMOKEYLOOT.RAID.isBongoAltRaid)
+                        if bit.band(SMOKEYLOOT.RAID.flags or 0, SmokeyLoot.RAID_FLAG_PRIO_ALTS) ~= 0 then
+                            this:SetChecked(true)
+                        else
+                            this:SetChecked(false)
+                        end
 					</OnShow>
 				</Scripts>
 			</CheckButton>
@@ -1147,4 +1154,110 @@
 			</Layer>
 		</Layers>
 	</Frame>
+    <Frame name="SmokeyLootDialogFrame" parent="UIParent" hidden="true" toplevel="true" movable="true" enableMouse="true">
+        <Size x="400" y="280"/>
+        <Anchors>
+            <Anchor point="CENTER"><Offset x="0" y="100"/></Anchor>
+        </Anchors>
+        <Backdrop bgFile="Interface\ItemTextFrame\ItemText-Stone-TopLeft" edgeFile="Interface\DialogFrame\UI-DialogBox-Border" tile="true">
+            <TileSize val="260"/>
+            <EdgeSize val="32"/>
+            <BackgroundInsets left="5" right="5" top="5" bottom="5"/>
+            <Color r="0.1" g="0.1" b="0.1" a="1"/>
+        </Backdrop>
+        <Layers>
+            <Layer level="ARTWORK">
+                <FontString name="SmokeyLootDialogFrameText" inherits="GameFontNormal" justifyH="CENTER">
+                    <Size x="330" y="0"/>
+                    <Anchors>
+                        <Anchor point="TOP"><Offset x="0" y="-30"/></Anchor>
+                    </Anchors>
+                </FontString>
+            </Layer>
+        </Layers>
+        <Frames>
+            <Button name="SmokeyLootDialogFrameCloseButton" inherits="UIPanelCloseButton">
+                <Anchors>
+                    <Anchor point="TOPRIGHT"><Offset x="-5" y="-5"/></Anchor>
+                </Anchors>
+            </Button>
+            <Button name="SmokeyLootDialogFrameButton1" inherits="UIPanelButtonTemplate" id="1" text="OKAY">
+                <Size x="100" y="21"/>
+                <Anchors>
+                    <Anchor point="BOTTOMLEFT"><Offset x="40" y="25"/></Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+                        SmokeyLoot.FinishRaid(SmokeyLootDialogFrame.newDatabase)
+                    </OnClick>
+                </Scripts>
+            </Button>
+            <Button name="SmokeyLootDialogFrameButton2" inherits="UIPanelButtonTemplate" id="2" text="CANCEL">
+                <Size x="100" y="21"/>
+                <Anchors>
+                    <Anchor point="BOTTOMRIGHT"><Offset x="-40" y="25"/></Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+                        SmokeyLootDialogFrame:Hide()
+                    </OnClick>
+                </Scripts>
+            </Button>
+            <ScrollFrame name="SmokeyLootDialogFrameScrollFrame" inherits="FauxScrollFrameTemplate">
+                <Size x="295" y="150"/>
+                <Anchors>
+                    <Anchor point="TOPLEFT"><Offset x="38" y="-70"/></Anchor>
+                </Anchors>
+				<Scripts>
+                    <OnLoad>
+                        ScrollFrame_OnLoad()
+                        this.Buttons = {}
+                        this.data = {}
+                        for i = 1, 9 do
+                            local button = CreateFrame("Button", "SmokeyLootDialogFrameScrollChildButton"..i, SmokeyLootDialogFrame, "SmokeyLootScrollFrameButtonTemplate")
+                            if i == 1 then
+                                button:SetPoint("TOPLEFT", SmokeyLootDialogFrameScrollFrame, 5, -5)
+                            else
+                                button:SetPoint("TOPLEFT", this.Buttons[i-1], "BOTTOMLEFT", 0, 0)
+                            end
+                            button:SetID(i)
+                            table.insert(this.Buttons, button)
+                        end
+                    </OnLoad>
+					<OnVerticalScroll>
+						FauxScrollFrame_OnVerticalScroll(16, SmokeyLoot.DialogScrollFrame_Update);
+					</OnVerticalScroll>
+				</Scripts>
+            </ScrollFrame>
+            <Frame name="SmokeyLootDialogFrameScrollFrameBorder">
+                <Size x="215" y="150"/>
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="SmokeyLootDialogFrameScrollFrame"><Offset x="0" y="5"/></Anchor>
+                    <Anchor point="BOTTOMRIGHT" relativeTo="SmokeyLootDialogFrameScrollFrame"><Offset x="28" y="-5"/></Anchor>
+                </Anchors>
+                <Backdrop edgeFile="Interface\Tooltips\UI-Tooltip-Border">
+                    <EdgeSize val="16"/>
+                </Backdrop>
+            </Frame>
+        </Frames>
+        <Scripts>
+            <OnShow>
+                SmokeyLoot.UpdateFrame()
+                local dialog = StaticPopup_FindVisible("SMOKEYLOOT_IMPORT_CANCEL") or (SmokeyLootEditEntryFrame:IsVisible() and SmokeyLootEditEntryFrame)
+                if dialog then dialog:Hide() end
+            </OnShow>
+            <OnHide>
+                SmokeyLootDialogFrame.newDatabase = nil
+                SmokeyLoot.UpdateFrame()
+            </OnHide>
+            <OnMouseDown>
+                if this:IsMovable() then
+                    this:StartMoving()
+                end
+            </OnMouseDown>
+            <OnMouseUp>
+                this:StopMovingOrSizing()
+            </OnMouseUp>
+        </Scripts>
+    </Frame>
 </Ui>

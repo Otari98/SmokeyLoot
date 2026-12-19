@@ -1,11 +1,9 @@
-_G = _G or getfenv(0)
+SmokeyLoot = SmokeyLoot or {}
+local L = SmokeyLoot.L
 local Sauce = PizzaSauce
 
-SmokeyLoot = {}
-SmokeyItem = {}
+local SmokeyItem = {}
 SmokeyLoot.Item = SmokeyItem
-
-local RollWeights = { ["HR"] = 4, ["SR"] = 3, ["MS"] = 2, ["OS"] = 1, ["TMOG"] = 1 }
 
 local Sounds = {
 	dropped = { "choir", "alert", "rizz", "drumroll", "zelda-item", "soad-wake-up" },
@@ -16,144 +14,6 @@ local Sounds = {
 	rolled1 = { "faaah", "bruh", "shocked", "hell-nah", "oof", "haha", "wasted", "omg", "sad-trumpet", "bo-womp", "wth" },
 	rolled100 = { "drop", "mlg-ohhh", "mlg-legolas", "headshot", "mlg", "turn-down-for-what", "damn-son", "gigachad" },
 	unwinnable = { "stupid-boy", "are-you-stupid", "freeman-you-fool", "bruh", "bo-womp", "huh", "confused-song", "nope", "crazy" },
-}
-
-SmokeyLoot.NonTradeableBosses = {
-	["Lord Kazzak"] = true,
-	["Azuregos"] = true,
-	["Cla'ckora"] = true,
-	["Emeriss"] = true,
-	["Lethon"] = true,
-	["Taerar"] = true,
-	["Ysondre"] = true,
-	["Nerubian Overseer"] = true,
-	["Dark Reaver of Karazhan"] = true,
-	["Ostarius"] = true,
-	["Concavius"] = true,
-	["Moo"] = true,
-	["High Marshal Whirlaxis"] = true,
-	["Prince Skaldrenox"] = true,
-	["Baron Kazum"] = true,
-	["Lord Skwol"] = true,
-}
-
-SmokeyLoot.Bosses = {
-	-- Molten Core
-	["Incindis"] = true,
-	["Lucifron"] = true,
-	["Magmadar"] = true,
-	["Garr"] = true,
-	["Shazzrah"] = true,
-	["Baron Geddon"] = true,
-	["Golemagg the Incinerator"] = true,
-	["Basalthar"] = true,
-	["Smoldaris"] = true,
-	["Sorcerer-Thane Thaurissan"] = true,
-	["Sulfuron Harbinger"] = true,
-	["Majordomo Executus"] = true,
-	["Ragnaros"] = true,
-	-- Onyxia's Lair
-	["Onyxia"] = true,
-	["Broodcommander Axelus"] = true,
-	-- Lower Karazhan Halls
-	["Master Blacksmith Rolfen"] = true,
-	["Brood Queen Araxxna"] = true,
-	["Grizikil"] = true,
-	["Clawlord Howlfang"] = true,
-	["Lord Blackwald II"] = true,
-	["Moroes"] = true,
-	-- Zul'Gurub
-	["High Priestess Jeklik"] = true,
-	["High Priest Venoxis"] = true,
-	["Witherbark Speaker"] = true,
-	["High Priestess Mar'li"] = true,
-	["Vilebranch Speaker"] = true,
-	["Broodlord Mandokir"] = true,
-	["Ohgan"] = true,
-	["Gri'lek"] = true,
-	["Hazza'rah"] = true,
-	["Renataki"] = true,
-	["Wushoolay"] = true,
-	["Gahz'ranka"] = true,
-	["High Priest Thekal"] = true,
-	["Zealot Zath"] = true,
-	["Zealot Lor'Khan"] = true,
-	["High Priestess Arlokk"] = true,
-	["Jin'do the Hexxer"] = true,
-	["Hakkar"] = true,
-	-- Ruins of Ahn'Qiraj
-	["Kurinnaxx"] = true,
-	["General Rajaxx"] = true,
-	["Moam"] = true,
-	["Buru the Gorger"] = true,
-	["Ayamiss the Hunter"] = true,
-	["Ossirian the Unscarred"] = true,
-	-- Blackwing Lair
-	["Razorgore the Untamed"] = true,
-	["Vaelastrasz the Corrupt"] = true,
-	["Broodlord Lashlayer"] = true,
-	["Firemaw"] = true,
-	["Ebonroc"] = true,
-	["Flamegor"] = true,
-	["Chromaggus"] = true,
-	["Nefarian"] = true,
-	["Ezzel Darkbrewer"] = true,
-	-- Emerald Sanctum
-	["Erennius"] = true,
-	["Solnius the Awakener"] = true,
-	-- Temple of Ahn'Qiraj
-	["The Prophet Skeram"] = true,
-	["Vem"] = true,
-	["Lord Kri"] = true,
-	["Princess Yauj"] = true,
-	["Battle Guard Sartura"] = true,
-	["Fankriss the Unyielding"] = true,
-	["Viscidus"] = true,
-	["Princess Huhuran"] = true,
-	["Emperor Vek'lor"] = true,
-	["Emperor Vek'nilash"] = true,
-	["Ouro"] = true,
-	["C'Thun"] = true,
-	-- Naxxramas
-	["Patchwerk"] = true,
-	["Grobbulus"] = true,
-	["Gluth"] = true,
-	["Thaddius"] = true,
-	["Anub'Rekhan"] = true,
-	["Grand Widow Faerlina"] = true,
-	["Maexxna"] = true,
-	["Noth the Plaguebringer"] = true,
-	["Heigan the Unclean"] = true,
-	["Loatheb"] = true,
-	["Instructor Razuvious"] = true,
-	["Gothik the Harvester"] = true,
-	["Thane Korth'azz"] = true,
-	["Lady Blaumeux"] = true,
-	["Highlord Mograine"] = true,
-	["Sir Zeliek"] = true,
-	["Sapphiron"] = true,
-	["Kel'Thuzad"] = true,
-	-- Upper karazhan Halls
-	["Keeper Gnarlmoon"] = true,
-	["Ley-Watcher Incantagos"] = true,
-	["Anomalus"] = true,
-	["Echo of Medivh"] = true,
-	["King"] = true,
-	["Sanv Tas'dal"] = true,
-	["Rupturan the Broken"] = true,
-	["Kruul"] = true,
-	["Mephistroth"] = true,
-	-- Timbermaw Hold
-	["Karrsh the Sentinel"] = true,
-	["Rotgowl"] = true,
-	["Loktanag the Vile"] = true,
-	["Ormanos the Cracked"] = true,
-	["Chieftain Partath"] = true,
-	["Archdruid Kronn"] = true,
-	["Selenaxx Foulheart"] = true,
-	["Trioch the Devourer"] = true,
-	["Ursol"] = true,
-	["Peroth'arn"] = true,
 }
 
 local fmt = {
@@ -184,8 +44,6 @@ local DBSyncInProgress = false
 local InitiatedDBSync = false
 local DBSyncInitiator = nil
 local Pushing = false
-
-local TargetChangeRegistered = false
 
 local LootButtonsMax = 6
 local MaxEntries = 32
@@ -230,224 +88,10 @@ local RankPrioItems = {
 	[61184] = true, -- The Scythe of Elune
 }
 
-local Rolls = {
-	HR = {},
-	SR = {},
-	MS = {},
-	OS = {},
-	TMOG = {},
-}
+local Rolls = { HR = {}, SR = {}, MS = {}, OS = {}, TMOG = {}, }
+local RollWeights = { HR = 4, SR = 3, MS = 2, OS = 1, TMOG = 1 }
 
 local SmokeyAddonVersions = {}
-
-local TransmogInvTypes = {
-	["INVTYPE_HEAD"] = 1,
-	["INVTYPE_SHOULDER"] = 3,
-	["INVTYPE_CHEST"] = 5,
-	["INVTYPE_ROBE"] = 5,
-	["INVTYPE_WAIST"] = 6,
-	["INVTYPE_LEGS"] = 7,
-	["INVTYPE_FEET"] = 8,
-	["INVTYPE_WRIST"] = 9,
-	["INVTYPE_HAND"] = 10,
-	["INVTYPE_CLOAK"] = 15,
-	["INVTYPE_WEAPONMAINHAND"] = 16,
-	["INVTYPE_2HWEAPON"] = 16,
-	["INVTYPE_WEAPON"] = 16,
-	["INVTYPE_WEAPONOFFHAND"] = 17,
-	["INVTYPE_HOLDABLE"] = 17,
-	["INVTYPE_SHIELD"] = 17,
-	["INVTYPE_RANGED"] = 18,
-	["INVTYPE_RANGEDRIGHT"] = 18,
-	["INVTYPE_TABARD"] = 19,
-	["INVTYPE_BODY"] = 4,
-}
-
-local axes, axes2H, bows, guns, maces, maces2H, polearms, swords, swords2H, staves, fists, miscellaneous, daggers, thrown, crossbows, wands, fishingPole = GetAuctionItemSubClasses(1)
-local miscellaneous, cloth, leather, mail, plate, shields, librams, idols, totems = GetAuctionItemSubClasses(2)
-local weapon, armor, container, consumable, tradeGoods, projectile, quiver, recipe, reagent, miscellaneous =  GetAuctionItemClasses(1)
-local book, leatherworking, tailoring, engineering, blacksmithing, cooking, alchemy, firstaid, enchanting, fishing, jewelcrafting = GetAuctionItemSubClasses(8)
-
-local L = {
-	["Book"] = book,
-	["Cloth"] = cloth,
-	["Leather"] = leather,
-	["Mail"] = mail,
-	["Plate"] = plate,
-	["Miscellaneous"] = miscellaneous,
-	["Daggers"] = daggers,
-	["One-Handed Axes"] = axes,
-	["One-Handed Swords"] = swords,
-	["One-Handed Maces"] = maces,
-	["Fist Weapons"] = fists,
-	["Polearms"] = polearms,
-	["Staves"] = staves,
-	["Two-Handed Axes"] = axes2H,
-	["Two-Handed Swords"] = swords2H,
-	["Two-Handed Maces"] = maces2H,
-	["Shields"] = shields,
-	["Bows"] = bows,
-	["Guns"] = guns,
-	["Crossbows"] = crossbows,
-	["Wands"] = wands,
-	["Weapon"] = weapon,
-	["Armor"] = armor,
-	["Fishing Pole"] = fishingPole,
-	["Librams"] = librams,
-	["Idols"] = idols,
-	["Totems"] = totems,
-	["Thrown"] = thrown,
-	["Container"] = container,
-	["Consumable"] = consumable,
-	["Trade Goods"] = tradeGoods,
-	["Recipe"] = recipe,
-	["Projectile"] = projectile,
-	["Quiver"] = quiver,
-	["Reagent"] = reagent,
-	["Adds a mount"] = "Adds a mount",
-	["Adds a companion"] = "Adds a companion",
-}
-
-if GetLocale() == "deDe" then
-	L["Adds a mount"] = "Fügt der Reittiersammlung"
-	L["Adds a companion"] = "Fügt der Begleitersammlung"
-
-elseif GetLocale() == "esES" then
-	L["Adds a mount"] = "Agrega una montura"
-	L["Adds a companion"] = "Agrega una mascota"
-
-elseif GetLocale() == "ptBR" then
-	L["Adds a mount"] = "Adiciona uma montaria"
-	L["Adds a companion"] = "Adiciona um companheiro"
-
-elseif GetLocale() == "zhCN" then
-	L["Adds a mount"] = "在玩家的坐骑"
-	L["Adds a companion"] = "在玩家的同伴"
-end
-
-local SubTypesForClass = {
-	DRUID = {
-		[L["Cloth"]] = true,
-		[L["Leather"]] = true,
-		[L["Daggers"]] = true,
-		[L["One-Handed Maces"]] = true,
-		[L["Fist Weapons"]] = true,
-		[L["Two-Handed Maces"]] = true,
-		[L["Polearms"]] = true,
-		[L["Staves"]] = true,
-		[L["Idols"]] = true,
-		[L["Miscellaneous"]] = true,
-	},
-	SHAMAN = {
-		[L["Cloth"]] = true,
-		[L["Leather"]] = true,
-		[L["Mail"]] = true,
-		[L["Daggers"]] = true,
-		[L["One-Handed Axes"]] = true,
-		[L["One-Handed Maces"]] = true,
-		[L["Fist Weapons"]] = true,
-		[L["Two-Handed Axes"]] = true,
-		[L["Two-Handed Maces"]] = true,
-		[L["Staves"]] = true,
-		[L["Shields"]] = true,
-		[L["Totems"]] = true,
-		[L["Miscellaneous"]] = true,
-	},
-	PALADIN = {
-		[L["Cloth"]] = true,
-		[L["Leather"]] = true,
-		[L["Mail"]] = true,
-		[L["Plate"]] = true,
-		[L["One-Handed Axes"]] = true,
-		[L["One-Handed Swords"]] = true,
-		[L["One-Handed Maces"]] = true,
-		[L["Two-Handed Axes"]] = true,
-		[L["Two-Handed Swords"]] = true,
-		[L["Two-Handed Maces"]] = true,
-		[L["Polearms"]] = true,
-		[L["Shields"]] = true,
-		[L["Librams"]] = true,
-		[L["Miscellaneous"]] = true,
-	},
-	MAGE = {
-		[L["Cloth"]] = true,
-		[L["Staves"]] = true,
-		[L["Daggers"]] = true,
-		[L["One-Handed Swords"]] = true,
-		[L["Wands"]] = true,
-		[L["Miscellaneous"]] = true,
-	},
-	WARLOCK = {
-		[L["Cloth"]] = true,
-		[L["Staves"]] = true,
-		[L["Daggers"]] = true,
-		[L["One-Handed Swords"]] = true,
-		[L["Wands"]] = true,
-		[L["Miscellaneous"]] = true,
-	},
-	PRIEST = {
-		[L["Cloth"]] = true,
-		[L["Staves"]] = true,
-		[L["Daggers"]] = true,
-		[L["One-Handed Maces"]] = true,
-		[L["Wands"]] = true,
-		[L["Miscellaneous"]] = true,
-	},
-	WARRIOR = {
-		[L["Cloth"]] = true,
-		[L["Leather"]] = true,
-		[L["Mail"]] = true,
-		[L["Plate"]] = true,
-		[L["Daggers"]] = true,
-		[L["Fist Weapons"]] = true,
-		[L["Staves"]] = true,
-		[L["One-Handed Axes"]] = true,
-		[L["One-Handed Swords"]] = true,
-		[L["One-Handed Maces"]] = true,
-		[L["Two-Handed Axes"]] = true,
-		[L["Two-Handed Swords"]] = true,
-		[L["Two-Handed Maces"]] = true,
-		[L["Polearms"]] = true,
-		[L["Shields"]] = true,
-		[L["Bows"]] = true,
-		[L["Guns"]] = true,
-		[L["Crossbows"]] = true,
-		[L["Thrown"]] = true,
-		[L["Miscellaneous"]] = true,
-	},
-	ROGUE = {
-		[L["Cloth"]] = true,
-		[L["Leather"]] = true,
-		[L["Daggers"]] = true,
-		[L["Fist Weapons"]] = true,
-		[L["One-Handed Axes"]] = true,
-		[L["One-Handed Swords"]] = true,
-		[L["One-Handed Maces"]] = true,
-		[L["Bows"]] = true,
-		[L["Guns"]] = true,
-		[L["Crossbows"]] = true,
-		[L["Thrown"]] = true,
-		[L["Miscellaneous"]] = true,
-	},
-	HUNTER = {
-		[L["Cloth"]] = true,
-		[L["Leather"]] = true,
-		[L["Mail"]] = true,
-		[L["Daggers"]] = true,
-		[L["Fist Weapons"]] = true,
-		[L["Staves"]] = true,
-		[L["One-Handed Axes"]] = true,
-		[L["One-Handed Swords"]] = true,
-		[L["Two-Handed Axes"]] = true,
-		[L["Two-Handed Swords"]] = true,
-		[L["Polearms"]] = true,
-		[L["Bows"]] = true,
-		[L["Guns"]] = true,
-		[L["Crossbows"]] = true,
-		[L["Thrown"]] = true,
-		[L["Miscellaneous"]] = true,
-	}
-}
 
 local function printf(f, ...)
 	DEFAULT_CHAT_FRAME:AddMessage("|cffabd473[SmokeyLoot]|r "..string.format(tostring(f), unpack(arg)))
@@ -497,6 +141,20 @@ local function listwipe(list)
 	end
 end
 
+local function tsize(t)
+	if type(t) ~= "table" then return 0 end
+    local n = 0
+    for _ in pairs(t) do n = n + 1 end
+    return n
+end
+
+local function copytable(orig)
+    if type(orig) ~= "table" then return orig end
+    local copy = {}
+    for k, v in pairs(orig) do copy[k] = copytable(v) end
+    return copy
+end
+
 function SmokeyItem:Reset()
 	self.id = nil
 	self.link = nil
@@ -510,47 +168,30 @@ function SmokeyItem:Reset()
 	self.lowestPlus = 420
 	self.lowestHR = 420
 	self.lootSource = nil
-	-- self.recieved = nil
 	self.givenTo = nil
 	self.candidates = ""
-	self.candidatesSR = ""
 	self.choise = nil
 	listwipe(Rolls)
 end
+
 SmokeyItem:Reset()
 
-local temp = {}
-local function SortRaidByDisabled()
-	arraywipe(temp)
-	for i = 1, table.getn(SMOKEYLOOT.RAID) do
-		if SMOKEYLOOT.RAID[i].enabled == false then
-			table.insert(temp, SMOKEYLOOT.RAID[i])
-			SMOKEYLOOT.RAID[i].delete = true
-		end
-	end
-	for i = table.getn(SMOKEYLOOT.RAID), 1, -1 do
-		if SMOKEYLOOT.RAID[i].delete then
-			SMOKEYLOOT.RAID[i].delete = nil
-			table.remove(SMOKEYLOOT.RAID, i)
-		end
-	end
-	for i = 1, table.getn(temp) do
-		table.insert(SMOKEYLOOT.RAID, temp[i])
-	end
+local function compare(a, b)
+    if a.enabled == true and b.enabled == false then return true end
+    if a.enabled == false and b.enabled == true then return false end
+    if a.itemID == 0 and b.itemID ~= 0 then return true end
+    if a.itemID == b.itemID then
+        if a.bonus == b.bonus then
+            return a.char < b.char
+        end
+        return a.bonus > b.bonus
+    end
+    local itemNameA = (GetItemInfo(a.itemID)) or ""
+    local itemNameB = (GetItemInfo(b.itemID)) or ""
+    return itemNameA < itemNameB
 end
 
-local function sortfunc(a, b)
-	local nameA, nameB = GetItemInfo(a.itemID or 0), (GetItemInfo(b.itemID or 0))
-	if a.itemID and b.itemID and a.itemID == b.itemID then
-		return a.bonus > b.bonus
-	elseif nameA and nameB then
-		return nameA < nameB
-	else
-		return a.char < b.char
-	end
-end
-
-local function arrcontains(array, value)
+local function find(array, value)
 	if type(array) ~= "table" then return end
 	for i = 1, table.getn(array) do
 		if type(array[i]) == "table" then
@@ -582,7 +223,7 @@ local function IsRed(r, g, b)
 	return r > 0.9 and g < 0.2 and b < 0.2
 end
 
-function CanRollTransmog(itemID, unit)
+function SmokeyLoot.CanRollTransmog(itemID, unit)
 	itemID = tonumber(itemID)
 	if not itemID then return false end
 
@@ -591,7 +232,7 @@ function CanRollTransmog(itemID, unit)
 	local itemName, itemLink, itemQuality, itemLevel, itemType, itemSubType, itemCount, itemEquipLoc, itemTexture = GetItemInfo(itemID)
 
 	-- not equippable
-	if not itemEquipLoc or not TransmogInvTypes[itemEquipLoc] then return false end
+	if not itemEquipLoc or not SmokeyLoot.TransmogInvTypes[itemEquipLoc] then return false end
 
 	-- check collection status if Tmog installed
 	if TMOG_CACHE and unit == "player" then
@@ -607,7 +248,7 @@ function CanRollTransmog(itemID, unit)
 	local _, race = UnitRace(unit)
 
 	-- check itemSubTypes for our class
-	if not SubTypesForClass[enClass][itemSubType] and not (enClass == "PRIEST" and race == "NightElf" and itemSubType == L["Bows"]) then return false end
+	if not SmokeyLoot.SubTypesForClass[enClass][itemSubType] and not (enClass == "PRIEST" and race == "NightElf" and itemSubType == L["Bows"]) then return false end
 
 	-- some bullshit combination
 	if itemType == L["Weapon"] and itemSubType == L["Miscellaneous"] then return false end
@@ -636,7 +277,7 @@ function CanRollTransmog(itemID, unit)
 	return true
 end
 
-function CanRollMS(itemID, unit)
+function SmokeyLoot.CanRollMS(itemID, unit)
 	itemID = tonumber(itemID)
 	if not itemID then return nil end
 	
@@ -654,7 +295,7 @@ function CanRollMS(itemID, unit)
 	local class, enClass = UnitClass(unit)
 	
 	if (itemType == L["Armor"] or itemType == L["Weapon"]) and itemEquipLoc ~= "" then
-		if not SubTypesForClass[enClass][itemSubType] then return false end
+		if not SmokeyLoot.SubTypesForClass[enClass][itemSubType] then return false end
 	end
 
 	local tooltipName = ScanTooltip:GetName()
@@ -680,14 +321,16 @@ function CanRollMS(itemID, unit)
 		if classesAllowed then
 			if not string.find(classesAllowed, class, 1, true) then return false end
 		end
-		if string.find(text, L["Adds a mount"]) or string.find(text, L["Adds a companion"]) then return false end
+		if string.find(text, L.mount, 1, true) or string.find(text, L.companion, 1, true) or string.find(text, L.toy, 1, true) then
+            return false
+        end
 		if unit == "player" and (IsRed(rL, gL, bL) or IsRed(rR, gR, bR)) and not minLevel then return false end
 	end
 
 	return true
 end
 
-function IsBongoAlt(name)
+function SmokeyLoot.IsBongoAlt(name)
 	-- if not SMOKEYLOOT.GUILD[name] then return false end
 	-- if not SMOKEYLOOT.GUILD[name].main then return false end
 	-- if not SMOKEYLOOT.GUILD[name].rankName then return false end
@@ -752,7 +395,9 @@ DelayFrame:SetScript("OnUpdate", function()
 end)
 
 local function LootPopupOnUpdate()
-	if not GetItemInfo(SmokeyItem.id) then
+    local id = SmokeyItem.id
+
+	if not GetItemInfo(id) then
 		SmokeyLootPopupFrameMS:EnableMouse(false)
 		SmokeyLootPopupFrameMS:SetAlpha(0.5)
 		SmokeyLootPopupFrameTmog:EnableMouse(false)
@@ -760,7 +405,20 @@ local function LootPopupOnUpdate()
 		return
 	end
 
-	if CanRollTransmog(SmokeyItem.id) then
+    local itemString = SmokeyLootPopupFrameIconFrame.itemString
+    local link = SmokeyLootPopupFrameIconFrame.link
+    if not link and itemString then
+        local name, itemLink, quality, itemLevel, itemType, itemSubType, itemCount, itemEquipLoc, texture = GetItemInfo(itemString)
+        local r, g, b, color = GetItemQualityColor(quality)
+        link = string.format("%s|H%s|h[%s]|h|r", color, itemString, name)
+        SmokeyItem.link = link
+        SmokeyLootPopupFrameIconFrame.link = link
+        SmokeyLootPopupFrameIconFrameIcon:SetTexture(texture)
+        SmokeyLootPopupFrameName:SetText(name)
+        SmokeyLootPopupFrameName:SetTextColor(r, g, b)
+    end
+
+	if SmokeyLoot.CanRollTransmog(id) then
 		SmokeyLootPopupFrameTmog:EnableMouse(true)
 		SmokeyLootPopupFrameTmog:SetAlpha(1)
 	else
@@ -768,7 +426,7 @@ local function LootPopupOnUpdate()
 		SmokeyLootPopupFrameTmog:SetAlpha(0.5)
 	end
 
-	if CanRollMS(SmokeyItem.id) then
+	if SmokeyLoot.CanRollMS(id) then
 		SmokeyLootPopupFrameMS:EnableMouse(true)
 		SmokeyLootPopupFrameMS:SetAlpha(1)
 	else
@@ -798,42 +456,84 @@ end)
 
 function SmokeyLoot.OnLoad()
 	table.insert(UISpecialFrames, "SmokeyLootFrame")
-	this:RegisterForDrag("LeftButton")
-	this:RegisterEvent("ADDON_LOADED")
-	this:RegisterEvent("GUILD_ROSTER_UPDATE")
-	this:RegisterEvent("CHAT_MSG_ADDON")
-	this:RegisterEvent("CHAT_MSG_SYSTEM")
-	-- this:RegisterEvent("CHAT_MSG_LOOT")
-	-- this:RegisterEvent("UI_ERROR_MESSAGE")
-	this:RegisterEvent("PARTY_MEMBERS_CHANGED")
-	this:RegisterEvent("PARTY_LEADER_CHANGED")
-	this:RegisterEvent("PARTY_LOOT_METHOD_CHANGED")
-	this:RegisterEvent("PLAYER_ENTERING_WORLD")
-	this:RegisterEvent("OPEN_MASTER_LOOT_LIST")
-	this:RegisterEvent("RAID_ROSTER_UPDATE")
-	this:RegisterEvent("LOOT_SLOT_CLEARED")
-	this:RegisterEvent("LOOT_OPENED")
-	this:RegisterEvent("LOOT_CLOSED")
-	PanelTemplates_SetNumTabs(this, 3)
-	PanelTemplates_SetTab(this, 1)
+	table.insert(UISpecialFrames, "SmokeyLootDialogFrame")
+	SmokeyLootFrame:RegisterForDrag("LeftButton")
+	SmokeyLootFrame:RegisterEvent("ADDON_LOADED")
+	SmokeyLootFrame:RegisterEvent("GUILD_ROSTER_UPDATE")
+	SmokeyLootFrame:RegisterEvent("CHAT_MSG_ADDON")
+	SmokeyLootFrame:RegisterEvent("CHAT_MSG_SYSTEM")
+	SmokeyLootFrame:RegisterEvent("PARTY_MEMBERS_CHANGED")
+	SmokeyLootFrame:RegisterEvent("PARTY_LEADER_CHANGED")
+	SmokeyLootFrame:RegisterEvent("PARTY_LOOT_METHOD_CHANGED")
+	SmokeyLootFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+	SmokeyLootFrame:RegisterEvent("RAID_ROSTER_UPDATE")
+    SmokeyLootFrame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+	PanelTemplates_SetNumTabs(SmokeyLootFrame, 3)
+	PanelTemplates_SetTab(SmokeyLootFrame, 1)
 end
 
-function SmokeyLoot.RegisterTargetChange()
+function SmokeyLoot.RegisterTargetEvents()
 	local method, partyIndex, raidIndex = GetLootMethod()
 	local inInstance, instanceType = IsInInstance()
 	if method ~= "master" and GetNumRaidMembers() > 0 and inInstance and instanceType == "raid" and table.getn(SMOKEYLOOT.RAID) > 0 and IsRaidLeader() then
-		if not TargetChangeRegistered then
+		if not SmokeyLootFrame.targetEvents then
 			SmokeyLootFrame:RegisterEvent("PLAYER_TARGET_CHANGED")
 			debugprint("registered PLAYER_TARGET_CHANGED")
-			TargetChangeRegistered = true
+			SmokeyLootFrame.targetEvents = true
 		end
 	else
-		if TargetChangeRegistered then
+		if SmokeyLootFrame.targetEvents then
 			SmokeyLootFrame:UnregisterEvent("PLAYER_TARGET_CHANGED")
 			debugprint("unregistered PLAYER_TARGET_CHANGED")
-			TargetChangeRegistered = false
+			SmokeyLootFrame.targetEvents = false
 		end
 	end
+end
+
+function SmokeyLoot.RegisterLootEvents()
+    if IsMasterLooter() then
+        if not SmokeyLootFrame.lootEvents then
+            SmokeyLootFrame.lootEvents = true
+            SmokeyLootFrame:RegisterEvent("OPEN_MASTER_LOOT_LIST")
+            SmokeyLootFrame:RegisterEvent("LOOT_SLOT_CLEARED")
+            SmokeyLootFrame:RegisterEvent("LOOT_OPENED")
+            SmokeyLootFrame:RegisterEvent("LOOT_CLOSED")
+            if LootFrame:IsShown() then
+                SmokeyLoot.OnEvent("LOOT_OPENED")
+            end
+            debugprint("Loot events registered")
+        end
+    else
+        if SmokeyLootFrame.lootEvents then
+            SmokeyLootFrame.lootEvents = false
+            SmokeyLootFrame:UnregisterEvent("OPEN_MASTER_LOOT_LIST")
+            SmokeyLootFrame:UnregisterEvent("LOOT_SLOT_CLEARED")
+            SmokeyLootFrame:UnregisterEvent("LOOT_OPENED")
+            SmokeyLootFrame:UnregisterEvent("LOOT_CLOSED")
+            if SmokeyLootMLFrame:IsShown() then
+                SmokeyLoot.OnEvent("LOOT_CLOSED")
+            end
+            debugprint("Loot events unregistered")
+        end
+    end
+end
+
+function SmokeyLoot.RegisterBossEvents()
+    local inInstance, instanceType = IsInInstance()
+    local zone = GetRealZoneText()
+    if inInstance and instanceType == "raid" and SmokeyLoot.Raids[zone] then
+        if table.getn(SMOKEYLOOT.RAID) > 0 and not SmokeyLootFrame.bossEvents and SMOKEYLOOT.RAID.instance then
+            SmokeyLootFrame:RegisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH")
+            SmokeyLootFrame:RegisterEvent("CHAT_MSG_MONSTER_YELL")
+            debugprint("Registered boss death events")
+        end
+    else
+        if SmokeyLootFrame.bossEvents then
+            SmokeyLootFrame:UnregisterEvent("CHAT_MSG_COMBAT_HOSTILE_DEATH")
+            SmokeyLootFrame:UnregisterEvent("CHAT_MSG_MONSTER_YELL")
+            debugprint("Unregistered boss death events")
+        end
+    end
 end
 
 local lookup = {}
@@ -894,15 +594,16 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 
 	elseif event == "PARTY_LOOT_METHOD_CHANGED" then
 		Master = SmokeyLoot.GetLootMasterName()
-		debugprint(event, "master:", Master)
+		-- debugprint(event, "master:", Master)
 		SmokeyLoot.EnableRaidControls()
-		SmokeyLoot.RegisterTargetChange()
+		SmokeyLoot.RegisterTargetEvents()
+        SmokeyLoot.RegisterLootEvents()
 
 	elseif event == "RAID_ROSTER_UPDATE" then
 		-- debugprint(event)
 		SmokeyLoot.UpdateRollers()
 		SmokeyLoot.EnableRaidControls()
-		SmokeyLoot.RegisterTargetChange()
+		SmokeyLoot.RegisterTargetEvents()
 		
 	elseif event == "PLAYER_ENTERING_WORLD" then
 		local isMLmethod
@@ -910,20 +611,43 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 		if isMLmethod and (not Master or Master == UNKNOWN) then
 			SendAddonMessage(AddonName, "GET_ML", "RAID")
 		end
-		SmokeyLoot.RegisterTargetChange()
-		debugprint(event, "master:", Master, "isMLmethod:", isMLmethod)
-		
-	elseif event == "CHAT_MSG_SYSTEM" then
-		local isMaster = IsMasterLooter()
-		local _, _, m = string.find(arg1, Patterns.newMaster)
+		SmokeyLoot.RegisterTargetEvents()
+        SmokeyLoot.RegisterLootEvents()
+        SmokeyLoot.RegisterBossEvents()
+        debugprint(event, "master:", Master, "isMLmethod:", isMLmethod)
+    
+    elseif event == "ZONE_CHANGED_NEW_AREA" then
+        SmokeyLoot.RegisterBossEvents()
 
-		if m then
-			Master = m
+    elseif event == "CHAT_MSG_COMBAT_HOSTILE_DEATH" or event == "CHAT_MSG_MONSTER_YELL" then
+        -- check if encounter ends
+        local dead
+        if event == "CHAT_MSG_MONSTER_YELL" and arg1 == SmokeyLoot.EncounterEndBossYell then
+            dead = "Majordomo Executus"
+        end
+        if not dead then
+            for name in pairs(SmokeyLoot.RaidFromBossName) do
+                if arg1 == string.format(UNITDIESOTHER, name) then
+                    dead = name; break
+                end
+            end
+        end
+        if dead then
+            SMOKEYLOOT.RAID.bossesLeft = math.max(0, SMOKEYLOOT.RAID.bossesLeft - 1)
+            debugprintf("%s [%s] bossesLeft %d", event, dead, SMOKEYLOOT.RAID.bossesLeft)
+        end
+
+	elseif event == "CHAT_MSG_SYSTEM" then
+		local _, _, newMaster = string.find(arg1, Patterns.newMaster)
+
+		if newMaster then
+			Master = newMaster
 			debugprint(event, arg1, "master:", Master)
 			SmokeyLoot.EnableRaidControls()
 			return
 		end
 
+		local isMaster = IsMasterLooter()
 		local _, _, joined = string.find(arg1, Patterns.memberJoined)
 		-- local _, _, left = strfind(arg1, Patterns.memberLeft)
 		if joined then
@@ -932,8 +656,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 			for k, v in ipairs(SMOKEYLOOT.RAID) do
 				if v.char == joined then
 					v.enabled = true
-					table.sort(SMOKEYLOOT.RAID, sortfunc)
-					SortRaidByDisabled()
+					table.sort(SMOKEYLOOT.RAID, compare)
 					SmokeyLoot.PushRaid()
 					if SmokeyLootFrame:IsShown() then
 						SmokeyLoot.UpdateFrame()
@@ -949,8 +672,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 				pluses = 0,
 				enabled = true,
 			})
-			table.sort(SMOKEYLOOT.RAID, sortfunc)
-			SortRaidByDisabled()
+			table.sort(SMOKEYLOOT.RAID, compare)
 			SmokeyLoot.PushRaid()
 
 			printf("%s was not in the raid list, fill their SR info ASAP!", joined)
@@ -962,9 +684,9 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 			return
 		end
 
-		-- Reading rolls from chat
 		if not SmokeyItem.id then return end
-
+        
+		-- Reading rolls from chat
 		local _, _, player, roll, min, max = string.find(arg1, Patterns.rollResult)
 		roll, min, max = tonumber(roll), tonumber(min), tonumber(max)
 		debugprint(event, "player:", player, "roll:", roll, "max:", max, "AlreadyRolled:", AlreadyRolled[player])
@@ -1007,8 +729,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 					pluses = 0,
 					enabled = true,
 				})
-				table.sort(SMOKEYLOOT.RAID, sortfunc)
-				SortRaidByDisabled()
+				table.sort(SMOKEYLOOT.RAID, compare)
 
 				SmokeyLoot.PushRaid()
 
@@ -1076,13 +797,13 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 				local isAllowed = false
 				for i = 1, 40 do
 					if UnitName("raid"..i) == player then
-						isAllowed = CanRollMS(SmokeyItem.id, "raid"..i)
+						isAllowed = SmokeyLoot.CanRollMS(SmokeyItem.id, "raid"..i)
 						break
 					end
 				end
 
 				if isAllowed then
-					if not SMOKEYLOOT.RAID.isPlusOneRaid or SMOKEYLOOT.RAID[index].pluses == SmokeyItem.lowestPlus then
+                    if bit.band(SMOKEYLOOT.RAID.flags, SmokeyLoot.RAID_FLAG_PLUS_ONE) == 0 or SMOKEYLOOT.RAID[index].pluses == SmokeyItem.lowestPlus then
 						Rolls.MS[player] = roll
 					elseif SMOKEYLOOT.RAID[index].pluses < SmokeyItem.lowestPlus then
 						SmokeyItem.lowestPlus = SMOKEYLOOT.RAID[index].pluses
@@ -1107,7 +828,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 				local isAllowed
 				for i = 1, 40 do
 					if UnitName("raid"..i) == player then
-						isAllowed = CanRollTransmog(SmokeyItem.id, "raid"..i)
+						isAllowed = SmokeyLoot.CanRollTransmog(SmokeyItem.id, "raid"..i)
 						break
 					end
 				end
@@ -1187,11 +908,27 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 		SmokeyLootMLFrame:Hide()
 
 	elseif event == "LOOT_SLOT_CLEARED" then
-		if arg1 == SmokeyItem.slot and SmokeyItem.lootSource == CurrentLootSource and IsMasterLooter() then
+        local isMaster = IsMasterLooter()
+
+        if isMaster and GetNumLootItems() == 0 and SmokeyLoot.RaidFromBossName[UnitName("target")] and SMOKEYLOOT.RAID.bossesLeft == 0 then
+            if bit.band(SMOKEYLOOT.RAID.flags, SmokeyLoot.RAID_FLAG_BONUS) ~= 0 then
+                local newDatabase, changes = SmokeyLoot.GetNewDatabase()
+                if newDatabase then
+                    SmokeyLootDialogFrame.newDatabase = newDatabase
+                    SmokeyLootDialogFrame:Show()
+                    SmokeyLootDialogFrameText:SetText("All bosses are dead. Do you want to apply bonuses?\nFollowing changes will occur:")
+                    SmokeyLootDialogFrameScrollFrame.data = changes
+                    SmokeyLoot.DialogScrollFrame_Update()
+                    SmokeyLootDialogFrameScrollFrame:SetVerticalScroll(1)
+                end
+            end
+        end
+
+		if arg1 == SmokeyItem.slot and SmokeyItem.lootSource == CurrentLootSource and isMaster then
 			for i = 1, table.getn(SMOKEYLOOT.RAID) do
 				if SMOKEYLOOT.RAID[i].char == SmokeyItem.winner then
 					if SmokeyItem.winType == "MS" then
-						if SMOKEYLOOT.RAID.isPlusOneRaid then
+                        if bit.band(SMOKEYLOOT.RAID.flags, SmokeyLoot.RAID_FLAG_PLUS_ONE) ~= 0 then
 							SMOKEYLOOT.RAID[i].pluses = SMOKEYLOOT.RAID[i].pluses + 1
 						end
 					elseif SmokeyItem.winType == "SR" then
@@ -1207,7 +944,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 			end
 
 			local channel = IsRaidOfficer() and "RAID_WARNING" or "RAID"
-			if --[[SmokeyItem.recieved and]] SmokeyItem.givenTo then
+			if SmokeyItem.givenTo then
 				if SmokeyItem.givenTo == SmokeyItem.tmogWinner then
 					SendChatMessage(string.format(fmt.trade, SmokeyItem.tmogWinner, SmokeyItem.tmogWinner, SmokeyItem.tmogWinRoll, "TMOG", SmokeyItem.link, SmokeyItem.winner, SmokeyItem.winner, SmokeyItem.winRoll, SmokeyItem.winType), channel)
 					if SmokeyItem.tmogWinner ~= UnitName("player") then
@@ -1233,26 +970,6 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 
 		SmokeyLoot.UpdateFrame()
 
-	-- elseif event == "CHAT_MSG_LOOT" then
-	-- 	local givenTo = SmokeyItem.givenTo
-	-- 	if givenTo == UnitName("player") then givenTo = YOU end
-	-- 	if not SmokeyItem.recieved and givenTo and string.find(arg1, SmokeyItem.link, 1, true) and string.find(arg1, givenTo, 1, true) then
-	-- 		SmokeyItem.recieved = true
-	-- 	end
-
-	-- elseif event == "UI_ERROR_MESSAGE" then
-	-- 	if SmokeyItem.givenTo then
-	-- 		if arg1 == ERR_LOOT_GONE
-	-- 			or arg1 == ERR_LOOT_MASTER_INV_FULL
-	-- 			or arg1 == ERR_LOOT_MASTER_OTHER
-	-- 			or arg1 == ERR_LOOT_MASTER_UNIQUE_ITEM
-	-- 			or arg1 == ERR_LOOT_PLAYER_NOT_FOUND
-	-- 		then
-	-- 			SmokeyItem.givenTo = nil
-	-- 			SmokeyItem.recieved = nil
-	-- 		end
-	-- 	end
-
 	elseif event == "CHAT_MSG_ADDON" then
 		if arg1 ~= AddonName then return end
 
@@ -1263,27 +980,36 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 		if channel == "RAID" then
 			if string.find(message, "^StartRoll") and sender == SmokeyLoot.GetLootMasterName() then
 				-- starting roll, show popup
-				local _, _, id, name, texture, candidatesSR, candidates, count, quality, link = string.find(message, "StartRoll:(%d*);(.*);(.*);(.*);(.*);(%d*);(%d*);(.*)")
+				local _, _, itemString, count, candidates = string.find(message, "StartRoll:(item:%d+:%d+:%d+:%d+);(%d+);(.*)")
+                if not candidates then return end
 
-				if not string.find(candidates or "", UnitName("player"), 1, true) then
-					return
-				end
+                local s, e = string.find(candidates, UnitName("player"), 1, true)
+				if not s then return end
 
+                local _, _, id = string.find(itemString, "item:(%d+)")
+			    local name, itemLink, quality, itemLevel, itemType, itemSubType, itemCount, itemEquipLoc, texture = GetItemInfo(itemString)
+				local r, g, b, color = GetItemQualityColor(quality or 1)
+                local link
+				if not name then
+                    CacheItem(id)
+                    name = ""
+                    quality = 1
+                    texture = "Interface\\Icons\\INV_Misc_QuestionMark"
+                else
+                    link = string.format("%s|H%s|h[%s]|h|r", color, itemString, name)
+                end
 				debugprintf("[%s] %s", sender, message)
 				SmokeyLootPopupFrameIconFrameIcon:SetTexture(texture)
 				SmokeyLootPopupFrameIconFrameCount:SetText(tonumber(count) > 1 and count or "")
-				SmokeyLootPopupFrameIconFrame.itemString = string.gsub(link, ".*|H(.-)|h.*", "%1", 1)
+				SmokeyLootPopupFrameIconFrame.itemString = itemString
 				SmokeyLootPopupFrameIconFrame.link = link
-				local r, g, b = GetItemQualityColor(tonumber(quality))
 				SmokeyLootPopupFrameName:SetText(name)
 				SmokeyLootPopupFrameName:SetTextColor(r, g, b)
-				SmokeyItem.id = tonumber(id)
-				SmokeyItem.link = link
                 if sender ~= UnitName("player") then
-                    SmokeyItem.candidatesSR = candidatesSR
+                    SmokeyItem.id = tonumber(id)
+                    SmokeyItem.link = link
                     SmokeyItem.candidates = candidates
                 end
-				CacheItem(SmokeyItem.id)
 
 				if MyHRItemIDs[SmokeyItem.id] then
 					SmokeyLootPopupFrameHR:EnableMouse(true)
@@ -1293,7 +1019,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 					SmokeyLootPopupFrameHR:SetAlpha(0.5)
 				end
 
-				if string.find(candidatesSR or "", UnitName("player"), 1, true) then
+				if string.sub(candidates, e+1, e+1) == "@" then
 					SmokeyLootPopupFrameSR:EnableMouse(true)
 					SmokeyLootPopupFrameSR:SetAlpha(1)
 				else
@@ -1356,20 +1082,19 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 
 					-- raid update
 					elseif string.find(message, "R_start", 1, true) then
-						local usingPlus = string.sub(message, 9, 9)
-						local isBongoAlt = string.sub(message, 11, 11)
-						debugprintf("[%s] %s", sender, message)
-						arraywipe(SMOKEYLOOT.RAID)
-						SMOKEYLOOT.RAID.isPlusOneRaid = usingPlus == "1"
-						SMOKEYLOOT.RAID.isBongoAltRaid = isBongoAlt == "1"
+                        debugprintf("[%s] %s", sender, message)
+                        SmokeyLootDialogFrame:Hide()
+                        if SmokeyLootEditEntryFrame.tab == "RAID" then
+                            SmokeyLootEditEntryFrame:Hide()
+                        end
+                        local _, _, flags, instance, bossesLeft = string.find(message, "R_start;(%d*);(.*);(%d*)")
+                        SMOKEYLOOT.RAID = {}
+                        SMOKEYLOOT.RAID.flags = tonumber(flags) or 0
+						SMOKEYLOOT.RAID.instance = instance ~= "" and instance or nil
+                        SMOKEYLOOT.RAID.bossesLeft = tonumber(bossesLeft) or 0
 
 					elseif message == "R_end" then
-						SmokeyLoot.UpdateFrame()
 						debugprintf("[%s] %s", sender, message)
-
-					elseif message == "R_clear" then
-						debugprintf("[%s] %s", sender, message)
-						arraywipe(SMOKEYLOOT.RAID)
 						SmokeyLoot.UpdateFrame()
 
 					else
@@ -1414,6 +1139,10 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 				return
 			end
 			if string.find(message, "^start;%d+;%d+") and SmokeyLoot.IsOfficer(sender) then
+                SmokeyLootDialogFrame:Hide()
+                if SmokeyLootEditEntryFrame.tab == "DATABASE" then
+                    SmokeyLootEditEntryFrame:Hide()
+                end
 				debugprintf("[%s] %s", sender, message)
 				DBSyncInProgress = true
 
@@ -1422,7 +1151,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 
 				if tonumber(max) > 0 and SMOKEYLOOT.DATABASE.date < tonumber(date) and not PullingFrom then
 					arraywipe(incomingDB)
-					incomingDB.totalEntries = tonumber(max)
+					incomingDB.expected = tonumber(max)
 					incomingDB.date = tonumber(date)
 
 					PullingFrom = sender
@@ -1452,9 +1181,9 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 					SmokeyLootPullButton:Enable()
 
 					local newSize = table.getn(incomingDB)
-					local targetSize = incomingDB.totalEntries
-					if newSize ~= targetSize then
-						printf("Database transfer aborted - recieved %d entries but needed %d.", newSize, targetSize)
+					local expected = incomingDB.expected
+					if newSize ~= expected then
+						printf("Database transfer aborted - recieved %d entries but expected %d.", newSize, expected)
 					else
 						arraywipe(SMOKEYLOOT.DATABASE)
 						for i = 1, newSize do
@@ -1507,7 +1236,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 		local targetName = UnitName("target")
 		if not targetName then return end
 		debugprint(event, targetName)
-		if SmokeyLoot.Bosses[targetName] then
+		if SmokeyLoot.RaidFromBossName[targetName] then
 			SetLootMethod("master", (UnitName("player")))
 		end
 	end
@@ -1543,6 +1272,7 @@ function SmokeyLoot.Autocomplete()
 end
 
 function SmokeyLoot.UpdateFrame()
+	SmokeyLoot.EnableRaidControls()
 	arraywipe(SearchResult)
 
 	local tableToUpdate = SMOKEYLOOT[CurrentTab]
@@ -1629,7 +1359,7 @@ function SmokeyLoot.UpdateFrame()
 				if color then
 					charColumn:SetTextColor(color.r, color.g, color.b)
 				end
-				if IsBongoAlt(char) then
+				if SmokeyLoot.IsBongoAlt(char) then
 					rankColumn:SetText(rankName.."*")
 				else
 					rankColumn:SetText(rankName)
@@ -1683,8 +1413,6 @@ function SmokeyLoot.UpdateFrame()
 			SmokeyLootPullButton:Enable()
 		end
 	end
-
-	SmokeyLoot.EnableRaidControls()
 end
 
 function SmokeyLoot.GetColoredGuildMemberName(member)
@@ -1694,6 +1422,17 @@ function SmokeyLoot.GetColoredGuildMemberName(member)
 		return ClassColors[gInfo.class]..member.."|r"
 	end
 	return RED_FONT_COLOR_CODE..member.."|r"
+end
+
+function SmokeyLoot.GetColoredItemName(itemID)
+    if not tonumber(itemID) then return "" end
+    local result = ""
+    local itemName, itemLink, itemQuality, itemLevel, itemType, itemSubType, itemCount, itemEquipLoc, itemTexture = GetItemInfo(itemID)
+    if itemName then
+        local r, g, b, color = GetItemQualityColor(itemQuality)
+        result = color..itemName.."|r"
+    end
+    return result
 end
 
 function SmokeyLoot.Entry_OnLoad(self)
@@ -1762,7 +1501,11 @@ function SmokeyLoot.Entry_OnEnter(self)
 
 		EntryTooltip:AddLine(char)
 		EntryTooltip:AddLine("ItemID: "..itemID)
-		EntryTooltip:AddLine("Pluses: "..(SMOKEYLOOT.RAID.isPlusOneRaid and data.pluses or NOT_APPLICABLE))
+        if bit.band(SMOKEYLOOT.RAID.flags, SmokeyLoot.RAID_FLAG_PLUS_ONE) ~= 0 then
+            EntryTooltip:AddLine("Pluses: "..data.pluses)
+        else
+            EntryTooltip:AddLine("Pluses: "..NOT_APPLICABLE)
+        end
 		if data.gotHR then
 			EntryTooltip:AddLine("Got HR: "..table.concat(data.gotHR, ", "))
 		end
@@ -1803,6 +1546,8 @@ function SmokeyLoot.Entry_OnLeave(self)
 end
 
 function SmokeyLoot.Entry_OnClick(self)
+    local dialog = StaticPopup_FindVisible("SMOKEYLOOT_IMPORT_CANCEL") or SmokeyLootDialogFrame:IsVisible()
+
 	if IsShiftKeyDown() then
 		local data = self.data
 		if not data then return end
@@ -1819,7 +1564,9 @@ function SmokeyLoot.Entry_OnClick(self)
 			SmokeyLoot.ChatInsertItemLink(itemID)
 		end
 	elseif CurrentTab == "DATABASE" or CurrentTab == "RAID" then
-		SmokeyLoot.ToggleEditEntryFrame(self:GetID())
+        if not dialog then
+            SmokeyLoot.ToggleEditEntryFrame(self:GetID())
+        end
 	end
 end
 
@@ -1915,7 +1662,7 @@ local function ApplyBongoAltRule(rollType)
 	-- 	return
 	-- end
 
-	-- if not SMOKEYLOOT.RAID.isBongoAltRaid then
+    -- if bit.band(SMOKEYLOOT.RAID.flags, SmokeyLoot.RAID_FLAG_PRIO_ALTS) == 0 then
 	-- 	return
 	-- end
 
@@ -2079,44 +1826,32 @@ function SmokeyLoot.StartOrEndRoll(slot)
 			for j = 1, numRaidMembers do
 				local name, rank, subgroup, level, class, fileName, zone, online, isDead = GetRaidRosterInfo(j)
 				if name == candidate and zone == myZone and online then
-					table.insert(Candidates, candidate)
+					local isSRCandidate = false
 					for k, v in ipairs(SMOKEYLOOT.RAID) do
 						if v.itemID == itemID and v.bonus ~= -1 and v.char == candidate then
 							table.insert(SRCandidates, candidate)
+							isSRCandidate = true
 							break
 						end
 					end
+					table.insert(Candidates, candidate..(isSRCandidate and "@" or ""))
 					break
 				end
 			end
 		end
 
-		SmokeyItem.candidatesSR = table.concat(SRCandidates, ",")
 		SmokeyItem.candidates = table.concat(Candidates, ",")
 		if table.getn(SRCandidates) > 0 then
 			SendChatMessage("Starting roll on "..link.." (SR by "..table.concat(SRCandidates, ", ")..")", IsRaidOfficer() and "RAID_WARNING" or "RAID")
 		else
 			SendChatMessage("Starting roll on "..link, IsRaidOfficer() and "RAID_WARNING" or "RAID")
 		end
-
-		local msg = string.format("StartRoll:%d;%s;%s;%s;%s;%d;%d;%s", itemID, itemName, itemTexture, SmokeyItem.candidatesSR, SmokeyItem.candidates, itemCount, itemQuality, link)
-		if string.len(msg) <= AddonMessageMaxLength then
-			SendAddonMessage(AddonName, msg, "RAID")
-		else
-            -- TODO: find a better way to handle long messages
-            -- maybe drop fields that listeners can get from GetItemInfo()
-            -- but that will be backward incompatible version again...
-
-            -- send separate message for sr candidates
-            for i = table.getn(Candidates), 1, -1 do
-                if arrcontains(SRCandidates, Candidates[i]) then table.remove(Candidates, i) end
-            end
-			msg = string.format("StartRoll:%d;%s;%s;%s;%s;%d;%d;%s", itemID, itemName, itemTexture, "", table.concat(Candidates, ","), itemCount, itemQuality, link)
-			SendAddonMessage(AddonName, msg, "RAID")
-            local c = table.concat(SRCandidates, ",")
-			msg = string.format("StartRoll:%d;%s;%s;%s;%s;%d;%d;%s", itemID, itemName, itemTexture, c, c, itemCount, itemQuality, link)
-			SendAddonMessage(AddonName, msg, "RAID")
+        local _, _, itemString = string.find(link, "(item:%d+:%d+:%d+:%d+)")
+		local msg = string.format("StartRoll:%s;%d;%s", itemString, itemCount, SmokeyItem.candidates)
+		if string.len(msg) > AddonMessageMaxLength then
+            printf("Too many SRs, message is %d characters long, are you dizzy?", string.len(msg))
 		end
+        SendAddonMessage(AddonName, msg, "RAID")
 		LootSourceFrame:Show()
 
 	else
@@ -2172,7 +1907,8 @@ function SmokeyLoot.CancelRoll(success)
 end
 
 function SmokeyLoot.MLFrameOnShow()
-	if --[[CurrentLootSource == "chest" or ]]SmokeyLoot.NonTradeableBosses[UnitName("target")] then
+    local name = UnitName("target")
+	if name and SmokeyLoot.NonTradeableBosses[name] then
 		SmokeyLootMLFrameIgnoreTmog:SetChecked(true)
 		debugprint("Non-tradeable loot")
 	end
@@ -2275,49 +2011,125 @@ function SmokeyLoot.UpdateRollers()
 	end
 end
 
+StaticPopupDialogs["SMOKEYLOOT_IMPORT_CANCEL"] = {
+	text = "Are you sure you want to import this SR data?\nCurrent: %s\nNew: %s",
+	button1 = ACCEPT,
+	button2 = CANCEL,
+	OnAccept = function()
+        SmokeyLoot.PushRaid()
+        SmokeyLoot.RegisterTargetEvents()
+        SmokeyLoot.RegisterBossEvents()
+        debugprintf("Imported [%s] flags [%d] bossesLeft [%d]", SMOKEYLOOT.RAID.instance or UNKNOWN, SMOKEYLOOT.RAID.flags, SMOKEYLOOT.RAID.bossesLeft)
+    end,
+	OnCancel = function()
+        if SmokeyLoot.BackupRAID then
+            SMOKEYLOOT.RAID = SmokeyLoot.BackupRAID
+            SmokeyLoot.PushRaid()
+            SmokeyLoot.RegisterTargetEvents()
+            SmokeyLoot.RegisterBossEvents()
+        end
+    end,
+    OnShow = function()
+        SmokeyLootEditEntryFrame:Hide()
+        SmokeyLootDialogFrame:Hide()
+        SmokeyLoot.UpdateFrame()
+    end,
+    OnHide = SmokeyLoot.UpdateFrame,
+	timeout = 0,
+	whileDead = 1,
+}
+
+local roster = {}
+SmokeyLoot.BackupRAID = {}
 function SmokeyLoot.Import()
-	local text = strtrim(SmokeyImportText:GetText())
+    local text = strtrim(SmokeyImportText:GetText())
 
-	SMOKEYLOOT.RAID.isPlusOneRaid = SmokeyLootImportFrameEnablePlusOne:GetChecked() and true or false
-	SMOKEYLOOT.RAID.isBongoAltRaid = SmokeyLootImportFrameEnableBongoAltRule:GetChecked() and true or false
+    SmokeyLoot.BackupRAID = copytable(SMOKEYLOOT.RAID)
 
-    local raidMembers = {}
-    for i = 1, GetNumRaidMembers() do raidMembers[GetRaidRosterInfo(i)] = true end
+    local prevInstance
+    for k, v in ipairs(SmokeyLoot.BackupRAID) do
+        local raid = SmokeyLoot.RaidFromItemID[v.itemID]
+        if not prevInstance and raid then
+            prevInstance = raid
+        elseif prevInstance and raid and raid ~= prevInstance then
+            prevInstance = nil
+        end
+    end
 
-	for id, char in string.gfind(text, "(%d+),(%a+)") do
-		id = tonumber(id)
+    local newInstance
+    for itemID in string.gfind(text, "(%d+),%a+") do
+		itemID = tonumber(itemID)
+        local raid = SmokeyLoot.RaidFromItemID[itemID]
+        if not newInstance and raid then
+            newInstance = raid
+        elseif newInstance and raid and raid ~= newInstance then
+            newInstance = nil
+        end
+    end
+
+    if not newInstance then newInstance = prevInstance end
+
+    local bossesLeft = SMOKEYLOOT.RAID.bossesLeft or 0
+    local flags = 0
+    if newInstainstancence and SmokeyLoot.BonusRaids[newInstance] then
+        flags = flags + SmokeyLoot.RAID_FLAG_BONUS
+    end
+    if SmokeyLootImportFrameEnablePlusOne:GetChecked() then
+        flags = flags + SmokeyLoot.RAID_FLAG_PLUS_ONE
+    end
+    if SmokeyLootImportFrameEnableBongoAltRule:GetChecked() then
+        flags = flags + SmokeyLoot.RAID_FLAG_PRIO_ALTS
+    end
+    if newInstance and newInstance ~= prevInstance then
+        SMOKEYLOOT.RAID = {}
+        SMOKEYLOOT.RAID.instance = newInstance
+        bossesLeft = tsize(SmokeyLoot.Raids[newInstance]) or 0
+    end
+
+    listwipe(roster)
+    for i = 1, GetNumRaidMembers() do roster[GetRaidRosterInfo(i)] = true end
+
+	for itemID, char in string.gfind(text, "(%d+),(%a+)") do
+		itemID = tonumber(itemID)
 		-- get players bonus on this item
 		local bonus = 0
 		for _, data in ipairs(SMOKEYLOOT.DATABASE) do
-			if data.itemID == id and data.char == char then bonus = data.bonus; break end
+			if data.itemID == itemID and data.char == char then bonus = data.bonus; break end
 		end
 
-		local index = arrcontains(SMOKEYLOOT.RAID, char)
+		local index = find(SMOKEYLOOT.RAID, char)
 		if index then
 			-- if player found in the list, just refresh item
-			SMOKEYLOOT.RAID[index].itemID = id
+			SMOKEYLOOT.RAID[index].itemID = itemID
 			SMOKEYLOOT.RAID[index].bonus = bonus
 		else
             -- disable if player is not in the raid
-			table.insert(SMOKEYLOOT.RAID, { char = char, itemID = id, bonus = bonus, pluses = 0, enabled = raidMembers[char] ~= nil })
+			table.insert(SMOKEYLOOT.RAID, { char = char, itemID = itemID, bonus = bonus, pluses = 0, enabled = roster[char] ~= nil })
 		end
 	end
 
 	-- add raid members without SR
-	for name in pairs(raidMembers) do
-		if not arrcontains(SMOKEYLOOT.RAID, name) then
+	for name in pairs(roster) do
+		if not find(SMOKEYLOOT.RAID, name) then
 			table.insert(SMOKEYLOOT.RAID, { char = name, itemID = 0, bonus = 0, pluses = 0, enabled = true })
 		end
 	end
 
-	table.sort(SMOKEYLOOT.RAID, sortfunc)
-	SortRaidByDisabled()
+	table.sort(SMOKEYLOOT.RAID, compare)
 
-	SmokeyLootImportFrame:Hide()
-	SmokeyLoot.UpdateFrame()
-	SmokeyLoot.EnableRaidControls()
-	SmokeyLoot.PushRaid()
-	SmokeyLoot.RegisterTargetChange()
+    SMOKEYLOOT.RAID.flags = flags
+    SMOKEYLOOT.RAID.bossesLeft = bossesLeft
+
+    SmokeyLootImportFrame:Hide()
+    SmokeyLoot.UpdateFrame()
+    if prevInstance and prevInstance ~= newInstance --[[and SmokeyLoot.BonusRaids[prevInstance] ]] then
+        StaticPopup_Show("SMOKEYLOOT_IMPORT_CANCEL", prevInstance or UNKNOWN, newInstance or UNKNOWN)
+    else
+        SmokeyLoot.PushRaid()
+        SmokeyLoot.RegisterTargetEvents()
+        SmokeyLoot.RegisterBossEvents()
+        debugprintf("Imported [%s] flags [%d] bossesLeft [%d]", newInstance or UNKNOWN, flags, bossesLeft)
+    end
 end
 
 function SmokeyLoot.SwitchTab(switchTo)
@@ -2330,8 +2142,6 @@ function SmokeyLoot.SwitchTab(switchTo)
 		SmokeyLootFinishRaidButton:Show()
 		SmokeyLootClearButton:Show()
 		SmokeyLootAddButton:Show()
-		SmokeyLoot.EnableRaidControls()
-		-- SmokeyLootPullButton:Hide()
 
 	elseif switchTo == "DATABASE" then
 		SmokeyLootImportButton:Hide()
@@ -2360,137 +2170,184 @@ function SmokeyLoot.SwitchTab(switchTo)
 		end
 	end
 
-	SmokeyLootScrollFrame:SetVerticalScroll(0)
+    SmokeyLootScrollFrame:SetVerticalScroll(SmokeyLootScrollFrame.values[SmokeyLootFrame.selectedTab or 1] or 0)
 	SmokeyLoot.UpdateFrame()
 end
 
-function SmokeyLoot.FinishRaidRoutine()
-	if SMOKEYLOOT.DATABASE.date < SmokeyLoot.GetRemoteVersion() or DBSyncInProgress then
-		return
-	end
-	printf("Finishing raid.")
-	for i = table.getn(SMOKEYLOOT.RAID), 1, -1 do
-		local id = SMOKEYLOOT.RAID[i].itemID
-		local bonus = SMOKEYLOOT.RAID[i].bonus
-		local char = SMOKEYLOOT.RAID[i].char
-		local gotHR = SMOKEYLOOT.RAID[i].gotHR
-		local enabled = SMOKEYLOOT.RAID[i].enabled
-		-- check if player got any of their HR items
-		if gotHR then
-			-- find that item and character in DATABASE and remove
-			for _, itemID in ipairs(gotHR) do
-				local removedBonus
-				for k, v in ipairs(SMOKEYLOOT.DATABASE) do
-					if v.itemID == itemID and v.char == char and v.bonus > 100 then
-						-- store removed "position"
-						removedBonus = v.bonus
-						table.remove(SMOKEYLOOT.DATABASE, k)
-						break
-					end
-				end
-				if removedBonus then
-					-- decrement bonus of people that come after deleted position in HR list for that item
-					for k, v in ipairs(SMOKEYLOOT.DATABASE) do
-						if v.itemID == itemID and v.bonus > removedBonus then
-							v.bonus = v.bonus - 1
-						end
-					end
-				end
-			end
-		end
-		-- remove if had nothing reserved or reserved something from Blacklist or when already hr or disabled
-		if enabled == false or id == 0 or BlacklistItems[id] or bonus > 90 then
-			table.remove(SMOKEYLOOT.RAID, i)
-		elseif bonus == -1 then -- check if got their sr
-			for k, v in ipairs(SMOKEYLOOT.DATABASE) do
-				if v.itemID == id and v.char == char then
-					-- remove them from DATABASE
-					table.remove(SMOKEYLOOT.DATABASE, k)
-					break
-				end
-			end
-			-- remove from RAID
-			table.remove(SMOKEYLOOT.RAID, i)
-		end
-	end
+do
+    local changes = {}
+    function SmokeyLoot.GetNewDatabase()
+        local database = copytable(SMOKEYLOOT.DATABASE)
+        local raid = copytable(SMOKEYLOOT.RAID)
+        local removed = {}
+        table.setn(changes, 0)
 
-	-- RAID now should only contain people who need to get +10 bonus (or get on HR list)
-	local size = table.getn(SMOKEYLOOT.RAID)
-	if size > 0 then printf("Following players got +10:") end
+        for i = table.getn(raid), 1, -1 do
+            local raidEntry = raid[i]
+            local id = raidEntry.itemID
+            local bonus = raidEntry.bonus
+            local char = raidEntry.char
+            local gotHR = raidEntry.gotHR
+            local enabled = raidEntry.enabled
+            -- check if player got any of their HR items
+            if gotHR then
+                -- find that item and character in DATABASE and remove
+                for _, itemID in ipairs(gotHR) do
+                    local removedBonus
+                    for k, v in ipairs(database) do
+                        if v.itemID == itemID and v.char == char and v.bonus > 100 then
+                            -- store removed "position"
+                            removedBonus = v.bonus
+                            table.insert(removed, table.remove(database, k))
+                            break
+                        end
+                    end
+                    if removedBonus then
+                        -- decrement bonus of people that come after deleted position in HR list for that item
+                        for k, v in ipairs(database) do
+                            if v.itemID == itemID and v.bonus > removedBonus then
+                                v.bonus = v.bonus - 1
+                            end
+                        end
+                    end
+                end
+            end
+            -- remove if had nothing reserved or reserved something from Blacklist or when already hr or disabled
+            if enabled == false or id == 0 or BlacklistItems[id] or bonus > 90 then
+                table.remove(raid, i)
+            elseif bonus == -1 then -- check if got their sr
+                for k, v in ipairs(database) do
+                    if v.itemID == id and v.char == char then
+                        -- remove them from DATABASE
+                        table.insert(removed, table.remove(database, k))
+                        break
+                    end
+                end
+                -- remove from RAID
+                table.remove(raid, i)
+            end
+        end
 
-	for k, v in ipairs(SMOKEYLOOT.RAID) do
-		local newBonus = v.bonus + 10
-		if newBonus == 100 then
-			-- this is new hr
-			local newHRPlayers = { v.char }
-			-- check if someone else got hr in the same raid, we have to add them to DATABASE together
-			for k2, v2 in ipairs(SMOKEYLOOT.RAID) do
-				if v2.itemID == v.itemID and v2.bonus + 10 == newBonus and v2.char ~= v.char then
-					table.insert(newHRPlayers, v2.char)
-					v2.bonus = -1
-				end
-			end
-			newBonus = 101
-			local oldBonuses = nil
-			for k2, v2 in ipairs(SMOKEYLOOT.DATABASE) do
-				if v2.itemID == v.itemID and v2.bonus > 100 then
-					oldBonuses = oldBonuses or {}
-					table.insert(oldBonuses, v2.bonus)
-				end
-			end
-			if oldBonuses then
-				newBonus = max(unpack(oldBonuses)) + 1
-			end
-			for i = 1, table.getn(newHRPlayers) do
-				for k2, v2 in ipairs(SMOKEYLOOT.DATABASE) do
-					if v2.char == newHRPlayers[i] and v2.itemID == v.itemID then
-						v2.bonus = newBonus
-						break
-					end
-				end
-			end
-		else
-			if not SmokeyLoot.GetBonus(v.itemID, v.char) then
-				-- this is new regular entry
-				table.insert(SMOKEYLOOT.DATABASE, { char = v.char, itemID = v.itemID, bonus = newBonus })
-			else
-				-- this is old regular entry
-				for k2, v2 in ipairs(SMOKEYLOOT.DATABASE) do
-					if v2.char == v.char and v2.itemID == v.itemID then
-						v2.bonus = newBonus
-						break
-					end
-				end
-			end
-		end
+        if table.getn(raid) == 0 and table.getn(removed) == 0 then
+            -- no changes
+            return nil, changes
+        end
 
-		printf("%s %s %d -> %d", GetItemInfo(v.itemID) or "<?>", v.char, v.bonus, newBonus)
-	end
+        for _, value in ipairs(removed) do
+            local n = table.getn(changes) + 1
+            if not changes[n] then changes[n] = {} end
+            changes[n][1] = string.format(RED_FONT_COLOR_CODE.."-|r %s", SmokeyLoot.GetColoredItemName(value.itemID))
+            changes[n][2] = SmokeyLoot.GetColoredGuildMemberName(value.char)
+            changes[n][3] = string.format(RED_FONT_COLOR_CODE.."(%d)|r", value.bonus)
+            table.setn(changes, n)
+        end
 
-	arraywipe(SMOKEYLOOT.RAID)
-	listwipe(SMOKEYLOOT.RAID)
+        for _, raidEntry in ipairs(raid) do
+            local newBonus = raidEntry.bonus + 10
+            if newBonus == 100 then
+                -- this is new hr
+                local newHRPlayers = { raidEntry.char }
+                -- check if someone else got hr in the same raid, we have to add them to DATABASE together
+                for _, entry in ipairs(raid) do
+                    if entry.itemID == raidEntry.itemID and entry.bonus + 10 == newBonus and entry.char ~= raidEntry.char then
+                        table.insert(newHRPlayers, entry.char)
+                        entry.bonus = -1
+                    end
+                end
+                newBonus = 101
+                local oldBonuses = nil
+                for _, dbEntry in ipairs(database) do
+                    if dbEntry.itemID == raidEntry.itemID and dbEntry.bonus > 100 then
+                        oldBonuses = oldBonuses or {}
+                        table.insert(oldBonuses, dbEntry.bonus)
+                    end
+                end
+                if oldBonuses then
+                    newBonus = max(unpack(oldBonuses)) + 1
+                end
+                for i = 1, table.getn(newHRPlayers) do
+                    for _, dbEntry in ipairs(database) do
+                        if dbEntry.char == newHRPlayers[i] and dbEntry.itemID == raidEntry.itemID then
+                            dbEntry.bonus = newBonus
+                            break
+                        end
+                    end
+                end
+            else
+                local n = table.getn(changes) + 1
+                if not changes[n] then changes[n] = {} end
+                changes[n][1] = string.format(GREEN_FONT_COLOR_CODE.."+|r %s", SmokeyLoot.GetColoredItemName(raidEntry.itemID))
+                changes[n][2] = SmokeyLoot.GetColoredGuildMemberName(raidEntry.char)
+                table.setn(changes, n)
+                if not SmokeyLoot.GetBonus(raidEntry.itemID, raidEntry.char) then
+                    -- this is new regular entry
+                    table.insert(database, { char = raidEntry.char, itemID = raidEntry.itemID, bonus = newBonus })
+                    changes[n][3] = string.format(GREEN_FONT_COLOR_CODE.."(%d)|r", newBonus)
+                else
+                    -- this is old regular entry
+                    for _, dbEntry in ipairs(database) do
+                        if dbEntry.char == raidEntry.char and dbEntry.itemID == raidEntry.itemID then
+                            dbEntry.bonus = newBonus
+                            break
+                        end
+                    end
+                    changes[n][3] = string.format("(%d->%d)", raidEntry.bonus, newBonus)
+                end
+            end
+        end
+        return database, changes
+    end
+end
 
-	SmokeyLoot.PushRaid(true)
-	if size > 0 then
-		-- QueueFunction(2, function()
-			SmokeyLoot.SetRemoteVersion()
-			SmokeyLoot.PushDB()
-			printf("New date has been set: %s", date("%d/%m/%y %H:%M:%S", SMOKEYLOOT.DATABASE.date))
-		-- end)
-	end
-	SmokeyLoot.UpdateHR()
-	SmokeyLoot.UpdateFrame()
+function SmokeyLoot.FinishRaid(newDatabase)
+    printf("Finishing raid.")
+    if SMOKEYLOOT.DATABASE.date == SmokeyLoot.GetRemoteVersion() and not DBSyncInProgress then
+        SMOKEYLOOT.RAID = {}
+        SmokeyLoot.PushRaid()
+        newDatabase = newDatabase or SmokeyLoot.GetNewDatabase()
+        if newDatabase then
+            SMOKEYLOOT.DATABASE = newDatabase
+            SmokeyLoot.SetRemoteVersion()
+            SmokeyLoot.PushDB()
+        end
+        SmokeyLoot.UpdateHR()
+        SmokeyLoot.UpdateFrame()
+    end
+end
+
+function SmokeyLoot.DialogScrollFrame_Update()
+    local frame = SmokeyLootDialogFrameScrollFrame
+    local numItems = table.getn(frame.data)
+    local offset = FauxScrollFrame_GetOffset(frame)
+    FauxScrollFrame_Update(frame, numItems, 9, 16, "SmokeyLootDialogFrameScrollChildButton", 292, 310)
+    for i = 1, 9 do
+        local index = i + offset
+        local button = frame.Buttons[i]
+        local item = frame.data[index]
+        if index <= numItems then
+            button:SetText(item[1])
+            button.Column2:SetText(item[2])
+            button.Column3:SetText(item[3])
+            button:Show()
+        else
+            button:Hide()
+        end
+    end
 end
 
 function SmokeyLoot.FinishRaidButton_OnClick()
 	if not IsMasterLooter() or DBSyncInProgress then return end
 	SmokeyLoot.PullDB()
-	SmokeyLootFinishRaidButton:Disable()
-	QueueFunction(3, function()
-		if SMOKEYLOOT.DATABASE.date == SmokeyLoot.GetRemoteVersion() and not DBSyncInProgress then
-			SmokeyLoot.FinishRaidRoutine()
-		end
-	end)
+    SmokeyLoot.EnableRaidControls()
+    local newDatabase, changes = SmokeyLoot.GetNewDatabase()
+    if newDatabase then
+        SmokeyLootDialogFrame.newDatabase = newDatabase
+        SmokeyLootDialogFrame:Show()
+        SmokeyLootDialogFrameText:SetText("Do you want to apply bonuses?\nFollowing changes will occur:")
+        SmokeyLootDialogFrameScrollFrame.data = changes
+        SmokeyLoot.DialogScrollFrame_Update()
+        SmokeyLootDialogFrameScrollFrame:SetVerticalScroll(1)
+    end
 end
 
 function SmokeyLoot.PullDB()
@@ -2523,7 +2380,7 @@ function SmokeyLoot.PushDB()
 	local items = {}
 	local uniqueItems = {}
 
-	table.sort(SMOKEYLOOT.DATABASE, sortfunc)
+	table.sort(SMOKEYLOOT.DATABASE, compare)
 
 	for k, v in ipairs(SMOKEYLOOT.DATABASE) do
 		if type(v) == "table" then
@@ -2563,28 +2420,21 @@ function SmokeyLoot.PushDB()
 end
 
 local messages = {}
-function SmokeyLoot.PushRaid(clear)
+function SmokeyLoot.PushRaid()
 	if not IsMasterLooter() then return end
 
-	if clear then
-		SendAddonMessage(AddonName, "R_clear", "RAID")
-		return
-	end
+    SmokeyLootDialogFrame:Hide()
 
 	arraywipe(messages)
-
-	table.sort(SMOKEYLOOT.RAID, sortfunc)
-	SortRaidByDisabled()
-
+	table.sort(SMOKEYLOOT.RAID, compare)
 	for i, v in ipairs(SMOKEYLOOT.RAID) do
 		if type(v) == "table" then
 			table.insert(messages, string.format("%d;%d;%s;%d;%d;%d;%s", i, v.itemID, v.char, v.bonus, v.pluses, v.enabled and "1" or "0", v.gotHR and table.concat(v.gotHR, ",") or ""))
 		end
 	end
 
-	if table.getn(messages) == 0 then return end
-
-	SendAddonMessage(AddonName, "R_start;"..(SMOKEYLOOT.RAID.isPlusOneRaid and 1 or 0)..";"..(SMOKEYLOOT.RAID.isBongoAltRaid and 1 or 0), "RAID")
+    local msg = string.format("R_start;%d;%s;%d", SMOKEYLOOT.RAID.flags or 0, SMOKEYLOOT.RAID.instance or "", SMOKEYLOOT.RAID.bossesLeft or 0)
+    SendAddonMessage(AddonName, msg, "RAID")
 
 	local i = 1
 	local raidPushFrame = SmokeyLootRaidPushFrame or CreateFrame("Frame", "SmokeyLootRaidPushFrame")
@@ -2644,9 +2494,7 @@ function SmokeyLoot.GetRemoteVersion()
 end
 
 function SmokeyLoot.SetRemoteVersion()
-	if not SmokeyLoot.IsOfficer() then
-		return
-	end
+	if not SmokeyLoot.IsOfficer() then return 	end
 
 	GuildRoster()
 	SMOKEYLOOT.DATABASE.date = time()
@@ -2656,7 +2504,7 @@ function SmokeyLoot.SetRemoteVersion()
 	guildInfo = guildInfo.."\n"..stamp
 	SetGuildInfoText(guildInfo)
 
-	debugprint("new version set", stamp)
+    printf("New date has been set: %s", date("%d/%m/%y %H:%M:%S", SMOKEYLOOT.DATABASE.date))
 end
 
 function SmokeyLoot.GetLootMasterName()
@@ -2676,7 +2524,7 @@ function SmokeyLoot.UpdateHR()
 	for k, v in ipairs(SMOKEYLOOT.DATABASE) do
 		if v.bonus > 100 then
 			local pos = v.bonus - 100
-			local hrIndex = arrcontains(SMOKEYLOOT.HR, v.itemID)
+			local hrIndex = find(SMOKEYLOOT.HR, v.itemID)
 
 			if not hrIndex then
 				table.insert(SMOKEYLOOT.HR, { itemID = v.itemID })
@@ -2695,37 +2543,24 @@ function SmokeyLoot.UpdateHR()
 		end
 	end
 
-	debugprint("HR list updated, my HR items:")
-
-	for id in pairs(MyHRItemIDs) do
-		debugprint(id, (GetItemInfo(id)))
-	end
+	debugprint("HR list updated")
 end
 
 function SmokeyLoot.ToggleEditEntryFrame(id, add)
-	if SmokeyLootEditEntryFrame:IsShown() then
+    local isOfficer = SmokeyLoot.IsOfficer()
+    local isMaster = IsMasterLooter()
+
+	if SmokeyLootEditEntryFrame:IsShown() or not (isOfficer or isMaster) then
 		SmokeyLootEditEntryFrame:Hide()
 		return
 	end
-
-	local isOfficer = SmokeyLoot.IsOfficer()
-	local isMaster = IsMasterLooter()
 
 	if SMOKEYLOOT.DATABASE.date < SmokeyLoot.GetRemoteVersion() then
 		if isOfficer or isMaster then printf("You need to get latest database first.") end
 		return
 	end
-	
-	SmokeyLootEditEntryFrame:Show()
-	SmokeyLootEditEntryFrame.id = id
-	SmokeyLootEditEntryFrame.add = add
-	SmokeyLootEditEntryFrame.tab = CurrentTab
 
-	if CurrentTab == "DATABASE" then
-		if not isOfficer then
-			SmokeyLootEditEntryFrame:Hide()
-			return
-		end
+	if CurrentTab == "DATABASE" and isOfficer then
 		SmokeyLootEditEntryFrameEntryIndex:SetText("Database Entry " .. id)
 		SmokeyLootEditEntryFrameItemName:SetText(add and "" or GetItemInfo(SMOKEYLOOT.DATABASE[id].itemID))
 		SmokeyLootEditEntryFrameEditBox2:SetNumber(add and 0 or SMOKEYLOOT.DATABASE[id].itemID)
@@ -2736,12 +2571,9 @@ function SmokeyLoot.ToggleEditEntryFrame(id, add)
 		SmokeyLootEditEntryFrameEnabled:Hide()
 		SmokeyLootEditEntryFrameEnabledCheckBox:Hide()
 		SmokeyLootEditEntryFrameHint:SetText("Shift-click entries or chat links to copy paste values")
+        SmokeyLootEditEntryFrame:Show()
 
-	elseif CurrentTab == "RAID" then
-		if not isMaster then
-			SmokeyLootEditEntryFrame:Hide()
-			return
-		end
+	elseif CurrentTab == "RAID" and isMaster then
 		SmokeyLootEditEntryFrameEntryIndex:SetText("Raid Entry # " .. id)
 		SmokeyLootEditEntryFrameItemName:SetText(add and "" or GetItemInfo(SMOKEYLOOT.RAID[id].itemID))
 		SmokeyLootEditEntryFrameEditBox2:SetNumber(add and 0 or SMOKEYLOOT.RAID[id].itemID)
@@ -2749,9 +2581,9 @@ function SmokeyLoot.ToggleEditEntryFrame(id, add)
 		SmokeyLootEditEntryFrameEditBox4:SetText(add and 0 or SMOKEYLOOT.RAID[id].bonus)
 		SmokeyLootEditEntryFrameEnabled:Show()
 		SmokeyLootEditEntryFrameEnabledCheckBox:Show()
-		SmokeyLootEditEntryFrameEnabledCheckBox:SetChecked(SMOKEYLOOT.RAID[id].enabled)
+		SmokeyLootEditEntryFrameEnabledCheckBox:SetChecked(add and true or SMOKEYLOOT.RAID[id].enabled)
 
-		if SMOKEYLOOT.RAID.isPlusOneRaid then
+		if bit.band(SMOKEYLOOT.RAID.flags, SmokeyLoot.RAID_FLAG_PLUS_ONE) ~= 0 then
 			SmokeyLootEditEntryFrameEditBox5:SetNumber(add and 0 or SMOKEYLOOT.RAID[id].pluses)
 			SmokeyLootEditEntryFrameEditBox5:Show()
 			SmokeyLootEditEntryFramePluses:Show()
@@ -2762,13 +2594,18 @@ function SmokeyLoot.ToggleEditEntryFrame(id, add)
 		end
 
 		SmokeyLootEditEntryFrameHint:SetText("Shift-click entries or chat links to copy paste values\nSet bonus to -1 for recieved SR")
-	end
+        SmokeyLootEditEntryFrame:Show()
+    end
 
 	if add then
 		SmokeyLootEditEntryFrameDeleteButton:Hide()
 	else
 		SmokeyLootEditEntryFrameDeleteButton:Show()
 	end
+
+    SmokeyLootEditEntryFrame.id = id
+    SmokeyLootEditEntryFrame.add = add
+    SmokeyLootEditEntryFrame.tab = CurrentTab
 end
 
 function SmokeyLoot.EditEntryFrame_OnHide()
@@ -2812,7 +2649,7 @@ function SmokeyLoot.EditEntryFrameAcceptButton_OnClick()
 		SMOKEYLOOT.DATABASE[id].char = newChar
 		SMOKEYLOOT.DATABASE[id].bonus = newBonus
 
-		table.sort(SMOKEYLOOT.DATABASE, sortfunc)
+		table.sort(SMOKEYLOOT.DATABASE, compare)
 
 		SmokeyLoot.SetRemoteVersion()
 		SmokeyLoot.UpdateHR()
@@ -2883,27 +2720,23 @@ function SmokeyLoot.EditEntryFrameDeleteButton_OnClick()
 	SmokeyLootEditEntryFrame:Hide()
 end
 
-function SmokeyLoot.Button_OnEnter()
-	if not this.lootSlot then
-		return
-	end
+function SmokeyLoot.Button_OnEnter(self)
+	if not self.lootSlot then return end
 
-	GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
-	GameTooltip:SetLootItem(this.lootSlot)
+	GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+	GameTooltip:SetLootItem(self.lootSlot)
 	GameTooltip:Show()
 end
 
-function SmokeyLoot.Button_OnClick()
-	if not this.lootSlot then
-		return
-	end
+function SmokeyLoot.Button_OnClick(self)
+	if not self.lootSlot then return end
 
 	if IsControlKeyDown() then
-		DressUpItemLink(GetLootSlotLink(this.lootSlot))
+		DressUpItemLink(GetLootSlotLink(self.lootSlot))
 
 	elseif IsShiftKeyDown() then
 		if ChatFrameEditBox:IsVisible() then
-			ChatFrameEditBox:Insert(GetLootSlotLink(this.lootSlot))
+			ChatFrameEditBox:Insert(GetLootSlotLink(self.lootSlot))
 		end
 	end
 end
@@ -2912,47 +2745,36 @@ function SmokeyLoot.AddButton_OnClick()
 	SmokeyLoot.ToggleEditEntryFrame(table.getn(SMOKEYLOOT[CurrentTab]) + 1, true)
 end
 
-function SmokeyLoot.AddButton_OnShow()
-	if (CurrentTab == "DATABASE" and not SmokeyLoot.IsOfficer()) or (CurrentTab == "RAID" and not IsMasterLooter()) then
-		SmokeyLootAddButton:Disable()
-		return
-	end
-
-	if (CurrentTab == "RAID" and table.getn(SMOKEYLOOT.RAID) > 0) or (CurrentTab == "DATABASE" and table.getn(SMOKEYLOOT.RAID) == 0) then
-		SmokeyLootAddButton:Enable()
-	else
-		SmokeyLootAddButton:Disable()
-	end
-end
-
 function SmokeyLoot.EnableRaidControls()
-	if table.getn(SMOKEYLOOT.RAID) > 0 and IsMasterLooter() then
-		if not DBSyncInProgress then
-			SmokeyLootFinishRaidButton:Enable()
-		else
-			SmokeyLootFinishRaidButton:Disable()
-		end
-		if CurrentTab == "RAID" then
-			SmokeyLootAddButton:Enable()
-			SmokeyLootClearButton:Enable()
-		end
-	else
-		SmokeyLootFinishRaidButton:Disable()
-		if CurrentTab == "RAID" then
-			SmokeyLootAddButton:Disable()
-			if GetNumRaidMembers() == 0 and table.getn(SMOKEYLOOT.RAID) > 0 then
-				SmokeyLootClearButton:Enable()
-			else
-				SmokeyLootClearButton:Disable()
-			end
-		end
+    local dialog = StaticPopup_FindVisible("SMOKEYLOOT_IMPORT_CANCEL") or SmokeyLootDialogFrame:IsVisible() or SmokeyLootEditEntryFrame:IsVisible()
+    SmokeyLootAddButton:Disable()
+    SmokeyLootClearButton:Disable()
+    SmokeyLootFinishRaidButton:Disable()
+
+    if dialog then return end
+
+	if CurrentTab == "RAID" then
+        if table.getn(SMOKEYLOOT.RAID) > 0 then
+            SmokeyLootClearButton:Enable()
+            if IsMasterLooter() then
+                if not DBSyncInProgress then
+                    SmokeyLootFinishRaidButton:Enable()
+                end
+                SmokeyLootAddButton:Enable()
+                SmokeyLootClearButton:Enable()
+            end
+        end
+	elseif CurrentTab == "DATABASE" then
+        if SmokeyLoot.IsOfficer() then
+            SmokeyLootAddButton:Enable()
+        end
 	end
 end
 
 function SmokeyLoot.ClearButton_OnClick()
-	arraywipe(SMOKEYLOOT.RAID)
-	SmokeyLoot.EnableRaidControls()
-	SmokeyLoot.PushRaid(true)
+    SmokeyLootEditEntryFrame:Hide()
+	SMOKEYLOOT.RAID = {}
+	SmokeyLoot.PushRaid()
 	SmokeyLoot.UpdateFrame()
 end
 
@@ -3066,10 +2888,9 @@ SlashCmdList.SMOKEYLOOT = function(cmd)
 end
 
 function SmokeyLoot.PopupFrame_OnShow()
-	if not SmokeyItem.id then return end
-	if not SmokeyLootConfig.sounds then return end
+	if not (SmokeyItem.id and SmokeyLootConfig.sounds) then return end
 	local soundFile
-	if MyHRItemIDs[SmokeyItem.id] or string.find(SmokeyItem.candidatesSR, UnitName("player"), 1, true) then
+	if MyHRItemIDs[SmokeyItem.id] or string.find(SmokeyItem.candidates, UnitName("player").."@", 1, true) then
 		soundFile = Sounds.dropped[math.random(table.getn(Sounds.dropped))]
 	end
 	if soundFile then
@@ -3104,6 +2925,12 @@ Sauce:RegisterType("customScale", {
 	end,
 })
 
+local opts = {
+    scaleUp = { type = "customScale", from = 1, to = 1.1, duration = 0.2 },
+    scaleDown = { type = "customScale", from = 1.1, to = 1, duration = 0.2 },
+    delay = { delay = 5 },
+}
+
 function SmokeyLoot.AlertAnimation(name, roll)
 	if not SmokeyLootConfig.alerts then return end
 	Sauce:Stop(SmokeyLootAlert)
@@ -3115,26 +2942,26 @@ function SmokeyLoot.AlertAnimation(name, roll)
 				Sauce:SlideIn(SmokeyLootAlert, "DOWN", 40, 4),
 				Sauce:FadeIn(SmokeyLootAlert, 4),
 			}),
-			Sauce:Tween(SmokeyLootAlert, { type = "customScale", from = 1, to = 1.1, duration = 0.2 }),
-			Sauce:Tween(SmokeyLootAlert, { type = "customScale", from = 1.1, to = 1, duration = 0.2 }),
-			Sauce:Tween(SmokeyLootAlert, { type = "customScale", from = 1, to = 1.1, duration = 0.2 }),
-			Sauce:Tween(SmokeyLootAlert, { type = "customScale", from = 1.1, to = 1, duration = 0.2 }),
-			Sauce:Tween(SmokeyLootAlert, { type = "customScale", from = 1, to = 1.1, duration = 0.2 }),
-			Sauce:Tween(SmokeyLootAlert, { type = "customScale", from = 1.1, to = 1, duration = 0.2 }),
+			Sauce:Tween(SmokeyLootAlert, opts.scaleUp),
+			Sauce:Tween(SmokeyLootAlert, opts.scaleDown),
+			Sauce:Tween(SmokeyLootAlert, opts.scaleUp),
+			Sauce:Tween(SmokeyLootAlert, opts.scaleDown),
+			Sauce:Tween(SmokeyLootAlert, opts.scaleUp),
+			Sauce:Tween(SmokeyLootAlert, opts.scaleDown),
 			Sauce:Shake(SmokeyLootAlert, 5, 1),
-			Sauce:Tween(SmokeyLootAlert, { type = "customScale", from = 1, to = 1.1, duration = 0.2 }),
-			Sauce:Tween(SmokeyLootAlert, { type = "customScale", from = 1.1, to = 1, duration = 0.2 }),
-			Sauce:Tween(SmokeyLootAlert, { type = "customScale", from = 1, to = 1.1, duration = 0.2 }),
-			Sauce:Tween(SmokeyLootAlert, { type = "customScale", from = 1.1, to = 1, duration = 0.2 }),
-			Sauce:Tween(SmokeyLootAlert, { type = "customScale", from = 1, to = 1.1, duration = 0.2 }),
-			Sauce:Tween(SmokeyLootAlert, { type = "customScale", from = 1.1, to = 1, duration = 0.2 }),
+			Sauce:Tween(SmokeyLootAlert, opts.scaleUp),
+			Sauce:Tween(SmokeyLootAlert, opts.scaleDown),
+			Sauce:Tween(SmokeyLootAlert, opts.scaleUp),
+			Sauce:Tween(SmokeyLootAlert, opts.scaleDown),
+			Sauce:Tween(SmokeyLootAlert, opts.scaleUp),
+			Sauce:Tween(SmokeyLootAlert, opts.scaleDown),
 			Sauce:Shake(SmokeyLootAlert, 5, 1),
-			Sauce:Tween(SmokeyLootAlert, { type = "customScale", from = 1, to = 1.1, duration = 0.2 }),
-			Sauce:Tween(SmokeyLootAlert, { type = "customScale", from = 1.1, to = 1, duration = 0.2 }),
-			Sauce:Tween(SmokeyLootAlert, { type = "customScale", from = 1, to = 1.1, duration = 0.2 }),
-			Sauce:Tween(SmokeyLootAlert, { type = "customScale", from = 1.1, to = 1, duration = 0.2 }),
-			Sauce:Tween(SmokeyLootAlert, { type = "customScale", from = 1, to = 1.1, duration = 0.2 }),
-			Sauce:Tween(SmokeyLootAlert, { type = "customScale", from = 1.1, to = 1, duration = 0.2 }),
+			Sauce:Tween(SmokeyLootAlert, opts.scaleUp),
+			Sauce:Tween(SmokeyLootAlert, opts.scaleDown),
+			Sauce:Tween(SmokeyLootAlert, opts.scaleUp),
+			Sauce:Tween(SmokeyLootAlert, opts.scaleDown),
+			Sauce:Tween(SmokeyLootAlert, opts.scaleUp),
+			Sauce:Tween(SmokeyLootAlert, opts.scaleDown),
 			Sauce:Shake(SmokeyLootAlert, 5, 1),
 			Sauce:FadeOut(SmokeyLootAlert, 0.4),
 		})
@@ -3143,7 +2970,7 @@ function SmokeyLoot.AlertAnimation(name, roll)
 		SmokeyLootAlert:Show()
 		Sauce:Sequence({
 			Sauce:SlideIn(SmokeyLootAlert, "DOWN", 40, 0.3),
-			Sauce:FadeOut(SmokeyLootAlert, 0.4, nil, { delay = 5 }),
+			Sauce:FadeOut(SmokeyLootAlert, 0.4, nil, opts.delay),
 		})
 	elseif roll == 1 then
 		SmokeyLootAlertText:SetText(name.." rolls 1! ROFL")
@@ -3152,10 +2979,10 @@ function SmokeyLoot.AlertAnimation(name, roll)
 			Sauce:SlideIn(SmokeyLootAlert, "DOWN", 40, 0.3),
 			Sauce:Group({
 				Sauce:Shake(SmokeyLootAlert, 5, 0.2),
-				Sauce:Tween(SmokeyLootAlert, { type = "customScale", from = 1, to = 1.1, duration = 0.2 }),
+				Sauce:Tween(SmokeyLootAlert, opts.scaleUp),
 			}),
-			Sauce:Tween(SmokeyLootAlert, { type = "customScale", from = 1.1, to = 1, duration = 0.2 }),
-			Sauce:FadeOut(SmokeyLootAlert, 0.4, nil, { delay = 5 }),
+			Sauce:Tween(SmokeyLootAlert, opts.scaleDown),
+			Sauce:FadeOut(SmokeyLootAlert, 0.4, nil, opts.delay),
 		})
 	end
 end
