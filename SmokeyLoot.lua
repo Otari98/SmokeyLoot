@@ -44,6 +44,7 @@ local DBSyncInProgress = false
 local InitiatedDBSync = false
 local DBSyncInitiator = nil
 local Pushing = false
+local GotResponse = false
 
 local LootButtonsMax = 6
 local MaxEntries = 32
@@ -380,6 +381,7 @@ DelayFrame:SetScript("OnUpdate", function()
 			PullingFrom = nil
 			InitiatedDBSync = false
 			DBSyncInProgress = false
+            GotResponse = false
 			SmokeyLootFrameProgressBar:Hide()
 			SmokeyLootPullButton:Show()
 			SmokeyLootPullButton:Enable()
@@ -1115,29 +1117,34 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 
 		elseif channel == "GUILD" and sender ~= UnitName("player") then
 			-- DB sync stuff here
-			if message == "GET_DB_LATEST" and SmokeyLoot.IsOfficer() and not DBSyncInProgress then
-				debugprintf("[%s] %s", sender, message)
-				local date = SMOKEYLOOT.DATABASE.date
-				if date == SmokeyLoot.GetRemoteVersion() then
-					DBSyncInitiator = sender
-					SendAddonMessage(AddonName, "VDB_"..date, "GUILD")
-				end
+			if message == "GET_DB_LATEST" and SmokeyLoot.IsOfficer() then
+				debugprintf("[%s] %s DBSyncInProgress: %s", sender, message, tostring(DBSyncInProgress))
+                if not DBSyncInProgress then
+                    local date = SMOKEYLOOT.DATABASE.date
+                    if date == SmokeyLoot.GetRemoteVersion() then
+                        DBSyncInitiator = sender
+                        SendAddonMessage(AddonName, "VDB_"..date, "GUILD")
+                    end
+                end
 				return
 			end
-			if string.find(message, "^VDB_%d+") and SmokeyLoot.IsOfficer(sender) and InitiatedDBSync then
+			if string.find(message, "^VDB_%d+") and SmokeyLoot.IsOfficer(sender) then
 				debugprintf("[%s] %s", sender, message)
 				local _, _, date = string.find(message, "^VDB_(%d+)")
 				local remote = SmokeyLoot.GetRemoteVersion()
-				if tonumber(date) == remote and SMOKEYLOOT.DATABASE.date < remote and not DBSyncInProgress then
+				if tonumber(date) == remote and SMOKEYLOOT.DATABASE.date < remote and not DBSyncInProgress and InitiatedDBSync and not PullingFrom and not Pushing and not GotResponse then
 					SendAddonMessage(AddonName, "PULL_FROM_"..sender, "GUILD")
+                    GotResponse = true
 				end
 				return
 			end
-			if message == "PULL_FROM_"..UnitName("player") and sender == DBSyncInitiator then
-				debugprintf("[%s] %s", sender, message)
-				SmokeyLoot.PushDB()
-				return
-			end
+            if string.find(message, "PULL_FROM", 1, true) then
+                debugprintf("[%s] %s", sender, message)
+                if message == "PULL_FROM_"..UnitName("player") and sender == DBSyncInitiator and not DBSyncInProgress and not PullingFrom and not Pushing then
+                    SmokeyLoot.PushDB()
+                end
+                return
+            end
 			if string.find(message, "^start;%d+;%d+") and SmokeyLoot.IsOfficer(sender) then
                 SmokeyLootDialogFrame:Hide()
                 if SmokeyLootEditEntryFrame.tab == "DATABASE" then
@@ -1204,8 +1211,8 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 			elseif string.find(message, "(%d+)=(%d+)=") and SmokeyLoot.IsOfficer(sender) then
 				DBSyncInProgress = true
 
-				local _, _, index, itemID = string.find(message, "(%d+)=(%d+)=")
 				if PullingFrom and PullingFrom == sender then
+                    local _, _, index, itemID = string.find(message, "(%d+)=(%d+)=")
 					index, itemID = tonumber(index), tonumber(itemID)
 
 					if index and itemID then
@@ -2358,6 +2365,7 @@ function SmokeyLoot.PullDB()
 	if SMOKEYLOOT.DATABASE.date < SmokeyLoot.GetRemoteVersion() then
 		InitiatedDBSync = true
 		PullingFrom = nil
+        GotResponse = false
 		SmokeyLootPullButton:Disable()
 		printf("Requesting database...")
 		SendAddonMessage(AddonName, "GET_DB_LATEST", "GUILD")
@@ -2365,9 +2373,12 @@ function SmokeyLoot.PullDB()
 
 	QueueFunction(3, function()
 		if SMOKEYLOOT.DATABASE.date < SmokeyLoot.GetRemoteVersion() and not PullingFrom then
-			InitiatedDBSync = false
-			SmokeyLootPullButton:Enable()
-			printf("Looks like there is no one online who can share the latest database. :(")
+            if not GotResponse then
+                printf("Looks like there is no one online who can share the latest database. :(")
+            end
+            InitiatedDBSync = false
+            GotResponse = false
+            SmokeyLootPullButton:Enable()
 		end
 	end)
 end
