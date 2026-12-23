@@ -35,7 +35,7 @@ local Patterns = {
 local CurrentTab = "DATABASE"
 
 local AddonName = "SmokeyLoot"
-local AddonMessageMaxLength = 512 - string.len(AddonName.."\t")
+local AddonMessageMaxLength = 255 - string.len(AddonName.."\t")
 
 local CurrentLootSource = nil
 local Master = nil
@@ -359,7 +359,7 @@ function SmokeyLoot.IsOfficer(name)
 	end
 end
 
-function IsMasterLooter()
+local function IsMasterLooter()
 	local method, partyIndex = GetLootMethod()
 	return method == "master" and partyIndex == 0
 end
@@ -1213,20 +1213,18 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 
 				if PullingFrom and PullingFrom == sender then
                     local _, _, index, itemID = string.find(message, "(%d+)=(%d+)=")
-					index, itemID = tonumber(index), tonumber(itemID)
+					itemID = tonumber(itemID)
 
-					if index and itemID then
+					if itemID then
 						DelayFrame.dbElapsed = 0
 						message = string.gsub(message, "%d+=%d+=", "")
 
-						local info = strsplit(message, ";")
-
-						for i = 1, table.getn(info), 2 do
-							if info[i] and tonumber(info[i + 1]) then
+						for char, bonus in string.gfind(message, "(%a+);(%d+);") do
+							if char and tonumber(bonus) then
 								table.insert(incomingDB, {
 									itemID = itemID,
-									char = info[i],
-									bonus = tonumber(info[i + 1]),
+									char = char,
+									bonus = tonumber(bonus),
 								})
 								local n = table.getn(incomingDB)
 								local min, max = SmokeyLootFrameProgressBar:GetMinMaxValues()
@@ -2389,7 +2387,7 @@ function SmokeyLoot.PushDB()
 	end
 
 	local items = {}
-	local uniqueItems = {}
+	local messages = {}
 
 	table.sort(SMOKEYLOOT.DATABASE, compare)
 
@@ -2397,13 +2395,16 @@ function SmokeyLoot.PushDB()
 		if type(v) == "table" then
 			if not items[v.itemID] then
 				items[v.itemID] = true
-				table.insert(uniqueItems, v.itemID.."=")
+				table.insert(messages, "0="..v.itemID.."=")
+            elseif string.len(messages[table.getn(messages)]..v.char..";"..v.bonus..";") >= AddonMessageMaxLength then
+				table.insert(messages, "0="..v.itemID.."=")
 			end
-			uniqueItems[table.getn(uniqueItems)] = uniqueItems[table.getn(uniqueItems)]..v.char..";"..v.bonus..";"
+            local n = table.getn(messages)
+            messages[n] = messages[n]..v.char..";"..v.bonus..";"
 		end
 	end
 
-	if table.getn(uniqueItems) == 0 then return end
+	if table.getn(messages) == 0 then return end
 
 	SendAddonMessage(AddonName, "start;"..SMOKEYLOOT.DATABASE.date..";"..table.getn(SMOKEYLOOT.DATABASE), "GUILD")
 	Pushing = true
@@ -2415,12 +2416,12 @@ function SmokeyLoot.PushDB()
 	local i = 1
 	local dbPushFrame = SmokeyLootDBPushFrame or CreateFrame("Frame", "SmokeyLootDBPushFrame")
 	dbPushFrame:SetScript("OnUpdate", function()
-		if uniqueItems[i] then
-			SendAddonMessage(AddonName, i.."="..uniqueItems[i], "GUILD")
+		if messages[i] then
+			SendAddonMessage(AddonName, messages[i], "GUILD")
 		end
 		i = i + 1
 
-		if i > table.getn(uniqueItems) then
+		if i > table.getn(messages) then
 			dbPushFrame:SetScript("OnUpdate", nil)
 			SendAddonMessage(AddonName, "end;"..SMOKEYLOOT.DATABASE.date, "GUILD")
 			Pushing = false
@@ -2820,7 +2821,7 @@ function SmokeyLoot.AnnounceLoot()
 
 		local length = string.len(msg)
 
-		while LootLinks[i] and length + string.len(LootLinks[i]) <= ChatFrameEditBox:GetMaxLetters() do
+		while LootLinks[i] and length + string.len(LootLinks[i]) <= ChatFrameEditBox:GetMaxBytes() do
 			msg = msg..LootLinks[i]
 			length = string.len(msg)
 			i = i + 1
@@ -2998,3 +2999,12 @@ function SmokeyLoot.AlertAnimation(name, roll)
 	end
 end
 
+function SmokeyLoot.IgnoreTmog_OnClick(self)
+    if IsMasterLooter() then
+        local checked = self:GetChecked() and true or false
+        SmokeyItem.tmogIgnored = checked
+        SendAddonMessage("SmokeyLoot", "tmogIgnored"..(checked and "1" or "0"), "RAID")
+    end
+    SmokeyLoot.GetWinner()
+    SmokeyLoot.UpdateMLFrame()
+end

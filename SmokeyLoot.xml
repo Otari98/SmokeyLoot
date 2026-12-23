@@ -936,13 +936,7 @@
 						GameTooltip:Hide()
 					</OnLeave>
 					<OnClick>
-						if IsMasterLooter() then
-							local checked = this:GetChecked() and true or false
-							SmokeyItem.tmogIgnored = checked
-							SendAddonMessage("SmokeyLoot", "tmogIgnored"..(checked and "1" or "0"), "RAID")
-						end
-						SmokeyLoot.GetWinner()
-						SmokeyLoot.UpdateMLFrame()
+                        SmokeyLoot.IgnoreTmog_OnClick(self)
 						PlaySound("igMainMenuOptionCheckBoxOn")
 					</OnClick>
 				</Scripts>
