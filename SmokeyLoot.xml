@@ -1,34 +1,26 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/..\FrameXML\UI.xsd">
 	<Script file="SmokeyLoot.lua"/>
 	<!-- Main Frame -->
-	<Frame name="SmokeyLootFrame" movable="true" parent="UIParent" enableMouse="true" toplevel="true" hidden="true">
+	<Frame name="SmokeyLootFrame" inherits="SettingsFrameTemplate" movable="true" parent="UIParent" enableMouse="true" toplevel="true" hidden="true">
 		<Size x="500" y="650"/>
 		<Anchors>
 			<Anchor point="CENTER"/>
 		</Anchors>
-		<Backdrop bgFile="Interface\Tooltips\UI-Tooltip-Background" edgeFile="Interface\Tooltips\UI-Tooltip-Border" tile="true">
-			<TileSize val="32"/>
-			<EdgeSize val="16"/>
-			<BackgroundInsets left="5" right="5" top="5" bottom="5"/>
-			<Color r="0" g="0" b="0"/>
-		</Backdrop>
-		<!-- <Backdrop bgFile="Interface\RaidFrame\UI-RaidFrame-GroupBg" edgeFile="Interface\DialogFrame\UI-DialogBox-Border" tile="false">
-			<TileSize val="256"/>
-			<EdgeSize val="32"/>
-			<BackgroundInsets left="5" right="5" top="5" bottom="5"/>
-			<Color r="0.2" g="0.2" b="0.2" a="1"/>
-		</Backdrop> -->
+        <KeyValues>
+            <KeyValue key="backdropColor" value="BLACK_FONT_COLOR" type="global"/>
+            <KeyValue key="backdropColorAlpha" value="0.9" type="number"/>
+        </KeyValues>
 		<Layers>
 			<Layer level="ARTWORK">
-				<FontString name="SmokeyLootFrameDBDate" inherits="GameFontHighlight" justifyH="LEFT">
+				<FontString name="SmokeyLootFrameDBDate" inherits="GameFontHighlight">
 					<Size x="230" y="20"/>
 					<Anchors>
 						<Anchor point="TOPLEFT">
-							<Offset x="24" y="-20"/>
+							<Offset x="24" y="-24"/>
 						</Anchor>
 					</Anchors>
 				</FontString>
-				<FontString name="SmokeyLootFrameStatus" inherits="GameFontNormal" justifyH="CENTER" text="Latest">
+				<FontString name="SmokeyLootFrameStatus" inherits="GameFontNormal" text="Latest">
 					<Size x="70" y="20"/>
 					<Anchors>
 						<Anchor point="LEFT" relativeTo="SmokeyLootFrameDBDate" relativePoint="RIGHT">
@@ -68,11 +60,11 @@
 				<BarTexture name="$parentBar" file="Interface\TargetingFrame\UI-StatusBar"/>
 				<BarColor r="0.1" g="1" b="0.1"/>
 			</StatusBar>
-			<Button name="$parentCloseButton" inherits="UIPanelCloseButton">
+			<!-- <Button name="$parentCloseButton" inherits="UIPanelCloseButton">
 				<Anchors>
 					<Anchor point="TOPRIGHT" relativePoint="TOPRIGHT"/>
 				</Anchors>
-			</Button>
+			</Button> -->
 			<ScrollFrame name="SmokeyLootScrollFrame" inherits="FauxScrollFrameTemplate">
 				<Size x="450" y="512"/>
 				<Anchors>
@@ -80,16 +72,13 @@
 						<Offset x="-32" y="-46"/>
 					</Anchor>
 				</Anchors>
-				<!-- <Backdrop bgFile="Interface\Tooltips\UI-Tooltip-Background" tile="true">
-					<TileSize val="32"/>
-				</Backdrop> -->
 				<Scripts>
                     <OnLoad>
-                        ScrollFrame_OnLoad()
+                        UIPanelScrollFrame_OnLoad(self)
                         SmokeyLootScrollFrame.values = { 0, 0, 0 }
                     </OnLoad>
 					<OnVerticalScroll>
-						FauxScrollFrame_OnVerticalScroll(16, SmokeyLoot.UpdateFrame)
+						FauxScrollFrame_OnVerticalScroll(self, offset, 16, function() SmokeyLoot.UpdateFrame(true) end)
                         SmokeyLootScrollFrame.values[SmokeyLootFrame.selectedTab or 1] = SmokeyLootScrollFrame:GetVerticalScroll()
 					</OnVerticalScroll>
 					<OnShow>
@@ -97,60 +86,14 @@
 					</OnShow>
 				</Scripts>
 			</ScrollFrame>
-			<EditBox name="SmokeyLootFrameSearchBox" letters="200" historyLines="0" autoFocus="false">
+			<EditBox name="SmokeyLootFrameSearchBox" inherits="SearchBoxTemplate" letters="200" historyLines="0" autoFocus="false">
 				<Size x="160" y="26"/>
-				<Backdrop bgFile="Interface\Tooltips\UI-Tooltip-Background" edgeFile="Interface\Tooltips\UI-Tooltip-Border" tile="true">
-					<TileSize val="16"/>
-					<EdgeSize val="16"/>
-					<BackgroundInsets left="5" right="5" top="5" bottom="5"/>
-					<Color r="0" g="0" b="0" a="0.8"/>
-					<BorderColor r="0.6" g="0.6" b="0.6" a="1"/> 
-				</Backdrop>
 				<Anchors>
 					<Anchor point="BOTTOMRIGHT">
 						<Offset x="-30" y="14"/>
 					</Anchor>
 				</Anchors>
-				<Layers>
-					<Layer level="OVERLAY">
-						<Texture name="SmokeyLootFrameSearchBoxIcon" file="Interface\AddOns\SmokeyLoot\Textures\UI-SearchBox-Icon">
-							<Size x="14" y="14"/>
-							<Anchors>
-								<Anchor point="LEFT">
-									<Offset x="8" y="-2"/>
-								</Anchor>
-							</Anchors>
-						</Texture>
-					</Layer>
-				</Layers>
 				<Frames>
-					<Button name="SmokeyLootFrameSearchBoxClear">
-						<Size x="14" y="14"/>
-						<Anchors>
-							<Anchor point="RIGHT">
-								<Offset x="-8" y="0"/>
-							</Anchor>
-						</Anchors>
-						<Backdrop bgFile="Interface\AddOns\SmokeyLoot\Textures\UI-SearchBox-Clear">
-							<Color r="1.0" g="1.0" b="1.0" a="0.6"/>
-						</Backdrop>
-						<Scripts>
-							<OnClick>
-								this:GetParent():SetText("")
-								this:GetParent():ClearFocus()
-							</OnClick>
-							<OnEnter>
-								GameTooltip:SetOwner(this, "ANCHOR_TOPRIGHT", 0, 0)
-								GameTooltip:SetText("Clear")
-								GameTooltip:Show()
-								this:SetBackdropColor(1.0, 1.0, 1.0, 1.0)
-							</OnEnter>
-							<OnLeave>
-								GameTooltip:Hide()
-								this:SetBackdropColor(1.0, 1.0, 1.0, 0.6)
-							</OnLeave>
-						</Scripts>
-					</Button>
 					<CheckButton name="SmokeyLootFrameSearchBoxExact" inherits="UICheckButtonTemplate">
 						<Size x="18" y="18"/>
 						<HitRectInsets left="0" right="-80" top="0" bottom="0"/>
@@ -165,40 +108,30 @@
 							</OnLoad>
 							<OnClick>
 								SmokeyLoot.UpdateFrame()
-								PlaySound("igMainMenuOptionCheckBoxOn")
+								-- PlaySound("igMainMenuOptionCheckBoxOn")
 							</OnClick>
 						</Scripts>
 					</CheckButton>
 				</Frames>
 				<Scripts>
-					<OnLoad>
-						SmokeyLootFrameSearchBoxIcon:SetAlpha(0.75)
-					</OnLoad>
-					<OnEnterPressed>
-						this:ClearFocus()
+					<OnEnterPressed inherit="prepend">
+						self:ClearFocus()
 						SmokeyLoot.UpdateFrame()
 					</OnEnterPressed>
-					<OnTextChanged>
+					<OnTextChanged inherit="prepend">
 						SmokeyLoot.UpdateFrame()
 						SmokeyLootScrollFrame:SetVerticalScroll(0)
 					</OnTextChanged>
-					<OnEscapePressed>
-						-- this:SetText("")
-						this:ClearFocus()
+					<OnEscapePressed inherit="prepend">
+						-- self:SetText("")
+						self:ClearFocus()
 						SmokeyLoot.UpdateFrame()
 					</OnEscapePressed>
-					<OnChar>
+					<OnChar inherit="prepend">
 						SmokeyLoot.Autocomplete()
 					</OnChar>
-					<OnEditFocusLost>
-						this:HighlightText(0, 0)
-					</OnEditFocusLost>
-					<OnEditFocusGained>
-						this:HighlightText()
-					</OnEditFocusGained>
 				</Scripts>
 				<FontString name="$parentSearchString" inherits="ChatFontNormal"/>
-				<TextInsets left="25" right="20" top="0" bottom="0"/>
 			</EditBox>
 			<Button name="SmokeyLootImportButton" hidden="true" inherits="UIPanelButtonTemplate" text="Import SR">
 				<Size x="90" y="22"/>
@@ -222,7 +155,7 @@
 				</Anchors>
 				<Scripts>
 					<OnLoad>
-						this:Disable()
+						self:Disable()
 					</OnLoad>
 					<OnClick>
 						SmokeyLoot.FinishRaidButton_OnClick()
@@ -238,7 +171,7 @@
 				</Anchors>
 				<Scripts>
 					<OnLoad>
-						this:Disable()
+						self:Disable()
 					</OnLoad>
 					<OnClick>
 						SmokeyLoot.ClearButton_OnClick()
@@ -254,7 +187,7 @@
 				</Anchors>
 				<Scripts>
 					<OnLoad>
-						this:Disable()
+						self:Disable()
 					</OnLoad>
 					<OnClick>
 						SmokeyLoot.AddButton_OnClick()
@@ -265,7 +198,7 @@
 				<Size x="100" y="22"/>
 				<Anchors>
 					<Anchor point="TOPRIGHT">
-						<Offset x="-42" y="-16"/>
+						<Offset x="-42" y="-22"/>
 					</Anchor>
 				</Anchors>
 				<Scripts>
@@ -274,7 +207,7 @@
 					</OnClick>
 				</Scripts>
 			</Button>
-			<Button name="SmokeyLootFrameTab1" inherits="CharacterFrameTabButtonTemplate" id="1" text="Database">
+			<Button name="SmokeyLootFrameTab1" inherits="PanelTabButtonTemplate" id="1" text="Database">
 				<Anchors>
 					<Anchor point="CENTER" relativePoint="BOTTOMLEFT">
 						<Offset>
@@ -284,11 +217,11 @@
 				</Anchors>
 				<Scripts>
 					<OnClick>
-						PanelTemplates_Tab_OnClick(SmokeyLootFrame)
+						PanelTemplates_Tab_OnClick(self, SmokeyLootFrame)
 						SmokeyLoot.SwitchTab("DATABASE")
 					</OnClick>
 					<OnEnter>
-						GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 						GameTooltip:SetText("Database")
 					</OnEnter>
 					<OnLeave>
@@ -296,7 +229,7 @@
 					</OnLeave>
 				</Scripts>
 			</Button>
-			<Button name="SmokeyLootFrameTab2" inherits="CharacterFrameTabButtonTemplate" id="2" text="HR">
+			<Button name="SmokeyLootFrameTab2" inherits="PanelTabButtonTemplate" id="2" text="HR">
 				<Anchors>
 				   <Anchor point="LEFT" relativeTo="SmokeyLootFrameTab1" relativePoint="RIGHT">
 						<Offset>
@@ -306,11 +239,11 @@
 				</Anchors>
 				<Scripts>
 					<OnClick>
-						PanelTemplates_Tab_OnClick(SmokeyLootFrame)
+						PanelTemplates_Tab_OnClick(self, SmokeyLootFrame)
 						SmokeyLoot.SwitchTab("HR")
 					</OnClick>
 					<OnEnter>
-						GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 						GameTooltip:SetText("Hard Reserve List")
 					</OnEnter>
 					<OnLeave>
@@ -318,7 +251,7 @@
 					</OnLeave>
 				</Scripts>
 			</Button>
-			<Button name="SmokeyLootFrameTab3" inherits="CharacterFrameTabButtonTemplate" id="3" text="Raid">
+			<Button name="SmokeyLootFrameTab3" inherits="PanelTabButtonTemplate" id="3" text="Raid">
 				<Anchors>
 				   <Anchor point="LEFT" relativeTo="SmokeyLootFrameTab2" relativePoint="RIGHT">
 						<Offset>
@@ -328,11 +261,11 @@
 				</Anchors>
 				<Scripts>
 					<OnClick>
-						PanelTemplates_Tab_OnClick(SmokeyLootFrame)
+						PanelTemplates_Tab_OnClick(self, SmokeyLootFrame)
 						SmokeyLoot.SwitchTab("RAID")
 					</OnClick>
 					<OnEnter>
-						GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 						GameTooltip:SetText("Raid")
 					</OnEnter>
 					<OnLeave>
@@ -340,17 +273,15 @@
 					</OnLeave>
 				</Scripts>
 			</Button>
-			<Frame name="SmokeyLootEditEntryFrame" topLevel="true" hidden="true" enableMouse="true" movable="true">
+			<Frame name="SmokeyLootEditEntryFrame" inherits="TooltipBorderedFrameTemplate" topLevel="true" hidden="true" enableMouse="true" movable="true">
 				<Size x="300" y="300"/>
-				<Backdrop bgFile="Interface\ItemTextFrame\ItemText-Stone-TopLeft" edgeFile="Interface\DialogFrame\UI-DialogBox-Border" tile="true">
-					<TileSize val="260"/>
-					<EdgeSize val="32"/>
-					<BackgroundInsets left="5" right="5" top="5" bottom="5"/>
-					<Color r="0.1" g="0.1" b="0.1" a="1"/>
-				</Backdrop>
 				<Anchors>
 					<Anchor point="CENTER"/>
 				</Anchors>
+                <KeyValues>
+                    <KeyValue key="backdropColor" value="BLACK_FONT_COLOR" type="global"/>
+                    <KeyValue key="backdropColorAlpha" value="0.9" type="number"/>
+                </KeyValues>
 				<Layers>
 					<Layer level="ARTWORK">
 						<Texture file="Interface\DialogFrame\UI-DialogBox-Header">
@@ -363,56 +294,56 @@
 						</Texture>
 					</Layer>
 					<Layer level="OVERLAY">
-						<FontString name="SmokeyLootEditEntryFrameEntryIndex" inherits="GameFontNormal" justifyH="CENTER" text="Database Entry">
+						<FontString name="SmokeyLootEditEntryFrameEntryIndex" inherits="GameFontNormal" text="Database Entry">
 							<Anchors>
 								<Anchor point="TOP">
 									<Offset x="0" y="-4"/>
 								</Anchor>
 							</Anchors>
 						</FontString>
-						<FontString name="SmokeyLootEditEntryFrameItemName" inherits="GameFontNormal" justifyH="CENTER">
+						<FontString name="SmokeyLootEditEntryFrameItemName" inherits="GameFontNormal">
 							<Anchors>
 								<Anchor point="TOP">
 									<Offset x="0" y="-36"/>
 								</Anchor>
 							</Anchors>
 						</FontString>
-						<FontString name="SmokeyLootEditEntryFrameItemID" inherits="GameFontNormal" justifyH="LEFT" text="ItemID:">
+						<FontString name="SmokeyLootEditEntryFrameItemID" inherits="GameFontNormal" text="ItemID:">
 							<Anchors>
 								<Anchor point="TOPLEFT">
 									<Offset x="14" y="-64"/>
 								</Anchor>
 							</Anchors>
 						</FontString>
-						<FontString name="SmokeyLootEditEntryFrameCharacter" inherits="GameFontNormal" justifyH="LEFT" text="Character:">
+						<FontString name="SmokeyLootEditEntryFrameCharacter" inherits="GameFontNormal" text="Character:">
 							<Anchors>
 								<Anchor point="TOPLEFT" relativeTo="SmokeyLootEditEntryFrameItemID" relativePoint="BOTTOMLEFT">
 									<Offset x="0" y="-17"/>
 								</Anchor>
 							</Anchors>
 						</FontString>
-						<FontString name="SmokeyLootEditEntryFrameBonus" inherits="GameFontNormal" justifyH="LEFT" text="Bonus:">
+						<FontString name="SmokeyLootEditEntryFrameBonus" inherits="GameFontNormal" text="Bonus:">
 							<Anchors>
 								<Anchor point="TOPLEFT" relativeTo="SmokeyLootEditEntryFrameCharacter" relativePoint="BOTTOMLEFT">
 									<Offset x="0" y="-17"/>
 								</Anchor>
 							</Anchors>
 						</FontString>
-						<FontString name="SmokeyLootEditEntryFramePluses" inherits="GameFontNormal" justifyH="LEFT" text="Pluses:">
+						<FontString name="SmokeyLootEditEntryFramePluses" inherits="GameFontNormal" text="Pluses:">
 							<Anchors>
 								<Anchor point="TOPLEFT" relativeTo="SmokeyLootEditEntryFrameBonus" relativePoint="BOTTOMLEFT">
 									<Offset x="0" y="-17"/>
 								</Anchor>
 							</Anchors>
 						</FontString>
-						<FontString name="SmokeyLootEditEntryFrameEnabled" inherits="GameFontNormal" justifyH="LEFT" text="Enabled:">
+						<FontString name="SmokeyLootEditEntryFrameEnabled" inherits="GameFontNormal" text="Enabled:">
 							<Anchors>
 								<Anchor point="TOPLEFT" relativeTo="SmokeyLootEditEntryFramePluses" relativePoint="BOTTOMLEFT">
 									<Offset x="0" y="-17"/>
 								</Anchor>
 							</Anchors>
 						</FontString>
-						<FontString name="SmokeyLootEditEntryFrameHint" inherits="GameFontNormalSmall" justifyH="CENTER">
+						<FontString name="SmokeyLootEditEntryFrameHint" inherits="GameFontNormalSmall">
 							<Size x="256" y="64"/>
 							<Anchors>
 								<Anchor point="BOTTOM">
@@ -473,7 +404,7 @@
 						</Anchors>
 						<Scripts>
 							<OnClick>
-								PlaySound("igMainMenuOptionCheckBoxOn")
+								-- PlaySound("igMainMenuOptionCheckBoxOn")
 							</OnClick>
 						</Scripts>
 					</CheckButton>
@@ -518,21 +449,22 @@
 					</Button>
 				</Frames>
 				<Scripts>
-					<OnLoad>
-						this:RegisterForDrag("LeftButton")
+					<OnLoad inherit="prepend">
+						self:RegisterForDrag("LeftButton")
 					</OnLoad>
 					<OnHide>
 						SmokeyLoot.EditEntryFrame_OnHide()
 					</OnHide>
                     <OnShow>
+                        self:SetFrameLevel(self:GetParent():GetFrameLevel()+5)
                         local dialog = StaticPopup_FindVisible("SMOKEYLOOT_IMPORT_CANCEL") or (SmokeyLootDialogFrame:IsVisible() and SmokeyLootDialogFrame)
                         if dialog then dialog:Hide() end
                     </OnShow>
 					<OnDragStart>
-						this:StartMoving()
+						self:StartMoving()
 					</OnDragStart>
 					<OnDragStop>
-						this:StopMovingOrSizing()
+						self:StopMovingOrSizing()
 					</OnDragStop>
 				</Scripts>
 			</Frame>
@@ -542,16 +474,16 @@
 				SmokeyLoot.OnLoad()
 			</OnLoad>
 			<OnEvent>
-				SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
+				SmokeyLoot.OnEvent(event, ...)
 			</OnEvent>
 			<OnDragStart>
-				if this:IsMovable() then
-					this:StartMoving()
+				if self:IsMovable() then
+					self:StartMoving()
 				end
 			</OnDragStart>
 			<OnDragStop>
-				if this:IsMovable() then
-					this:StopMovingOrSizing()
+				if self:IsMovable() then
+					self:StopMovingOrSizing()
 				end
 			</OnDragStop>
 			<OnHide>
@@ -592,25 +524,25 @@
 		<HighlightTexture file="Interface\Minimap\UI-Minimap-ZoomButton-Highlight" alphaMode="ADD"/>
 		<Scripts>
 			<OnLoad>
-				this:RegisterForDrag("LeftButton")
-				this:SetClampedToScreen(true)
+				self:RegisterForDrag("LeftButton")
+				self:SetClampedToScreen(true)
 			</OnLoad>
 			<OnDragStart>
-				this:LockHighlight()
-				if this:IsMovable() then
-					this:StartMoving()
+				self:LockHighlight()
+				if self:IsMovable() then
+					self:StartMoving()
 				end
 			</OnDragStart>
 			<OnDragStop>
-				this:UnlockHighlight()
-				if this:IsMovable() then
-					this:StopMovingOrSizing()
-					SMOKEYLOOT.POSITION = {this:GetCenter()}
+				self:UnlockHighlight()
+				if self:IsMovable() then
+					self:StopMovingOrSizing()
+					SMOKEYLOOT.POSITION = {self:GetCenter()}
 				end
 			</OnDragStop>
 			<OnEnter>
-				GameTooltip:SetOwner(this, "ANCHOR_TOPLEFT", 0, 0)
-				GameTooltip:AddLine("SmokeyLoot v" .. GetAddOnMetadata("SmokeyLoot", "Version"), 1, 1, 1)
+				GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT", 0, 0)
+				GameTooltip:AddLine("SmokeyLoot v" .. C_AddOns.GetAddOnMetadata("SmokeyLoot", "Version"), 1, 1, 1)
 				GameTooltip:AddLine("")
 				GameTooltip:Show()
 			</OnEnter>
@@ -618,25 +550,20 @@
 				GameTooltip:Hide()
 			</OnLeave>
 			<OnMouseUp>
-				if arg1 == "LeftButton" then
+				if button == "LeftButton" then
 					SmokeyLoot.Toggle()
 				end
 			</OnMouseUp>
 		</Scripts>
 	</Button>
 	<!-- Loot Popup frame -->
-	<Frame name="SmokeyLootPopupFrame" parent="UIParent" enableMouse="true" toplevel="true" hidden="true" movable="true">
+	<Frame name="SmokeyLootPopupFrame" inherits="BackdropTemplate" parent="UIParent" enableMouse="true" toplevel="true" hidden="true" movable="true">
 		<Size x="280" y="84"/>
 		<Anchors>
 			<Anchor point="BOTTOM">
 				<Offset x="0" y="128"/>
 			</Anchor>
 		</Anchors>
-		<Backdrop bgFile="Interface\DialogFrame\UI-DialogBox-Gold-Background" edgeFile="Interface\DialogFrame\UI-DialogBox-Gold-Border" tile="true">
-			<BackgroundInsets left="11" right="12" top="12" bottom="11"/>
-			<TileSize val="32"/>
-			<EdgeSize val="32"/>
-		</Backdrop>
 		<Layers>
 			<Layer level="ARTWORK">
 				<Texture name="$parentSlotTexture" file="Interface\Buttons\UI-EmptySlot">
@@ -655,7 +582,7 @@
 						</Anchor>
 					</Anchors>
 				</Texture>
-				<FontString name="$parentName" inherits="GameFontNormalSmall" text="Ashkandi, Greatsword of the Brotherhood" justifyH="LEFT">
+				<FontString name="$parentName" inherits="GameFontNormalSmallLeft" text="Ashkandi, Greatsword of the Brotherhood">
 					<Size x="150" y="30"/>
 					<Anchors>
 						<Anchor point="LEFT" relativeTo="$parentSlotTexture" relativePoint="RIGHT">
@@ -665,7 +592,7 @@
 				</FontString>
 			</Layer>
 			<Layer level="OVERLAY">
-				<Texture name="$parentDecoration" file="Interface\DialogFrame\UI-DialogBox-Gold-Dragon" hidden="false">
+				<Texture name="$parentDecoration" file="Interface\DialogFrame\UI-DialogBox-Gold-Dragon">
 					<Size x="120" y="120"/>
 					<Anchors>
 						<Anchor point="TOPLEFT">d
@@ -700,7 +627,7 @@
 								<Anchor point="CENTER"/>
 							</Anchors>
 						</Texture>
-						<FontString name="$parentCount" inherits="NumberFontNormal" justifyH="RIGHT">
+						<FontString name="$parentCount" inherits="NumberFontNormal">
 							<Anchors>
 								<Anchor point="BOTTOMRIGHT"><Offset x="-5" y="2"></Offset></Anchor>
 							</Anchors>
@@ -709,12 +636,12 @@
 				</Layers>
 				<Scripts>
 					<OnLoad>
-						this.hasItem = 1;
+						self.hasItem = 1;
 					</OnLoad>
 					<OnEnter>
-						if this.itemString then
-							GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
-							GameTooltip:SetHyperlink(this.itemString)
+						if self.itemString then
+							GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+							GameTooltip:SetHyperlink(self.itemString)
 						end
 						CursorUpdate()
 					</OnEnter>
@@ -723,15 +650,15 @@
 						ResetCursor()
 					</OnLeave>
 					<OnUpdate>
-						CursorOnUpdate()
+						CursorOnUpdate(self)
 					</OnUpdate>
 					<OnClick>
-						if not this.link then return end
+						if not self.link then return end
 						if IsControlKeyDown() then
-							DressUpItemLink(this.link)
+							DressUpItemLink(self.link)
 						elseif IsShiftKeyDown() then
-							if ChatFrameEditBox:IsVisible() then
-								ChatFrameEditBox:Insert(this.link)
+							if ChatFrame1EditBox:IsVisible() then
+								ChatFrame1EditBox:Insert(self.link)
 							end
 						end
 					</OnClick>
@@ -745,10 +672,10 @@
 				</Anchors>
 				<Scripts>
 					<OnLoad>
-						this.roll = "HR"
-						this.tooltip = "Roll for Hard Reserve"
-						this:SetAlpha(0.5)
-						this:EnableMouse(nil)
+						self.roll = "HR"
+						self.tooltip = "Roll for Hard Reserve"
+						self:SetAlpha(0.5)
+						self:EnableMouse(nil)
 					</OnLoad>
 				</Scripts>
 			</Button>
@@ -760,10 +687,10 @@
 				</Anchors>
 				<Scripts>
 					<OnLoad>
-						this.roll = "SR"
-						this.tooltip = "Roll for Soft Reserve"
-						this:SetAlpha(0.5)
-						this:EnableMouse(nil)
+						self.roll = "SR"
+						self.tooltip = "Roll for Soft Reserve"
+						self:SetAlpha(0.5)
+						self:EnableMouse(nil)
 					</OnLoad>
 				</Scripts>
 			</Button>
@@ -775,8 +702,8 @@
 				</Anchors>
 				<Scripts>
 					<OnLoad>
-						this.roll = "MS"
-						this.tooltip = "Roll for Main Spec"
+						self.roll = "MS"
+						self.tooltip = "Roll for Main Spec"
 					</OnLoad>
 				</Scripts>
 			</Button>
@@ -788,8 +715,8 @@
 				</Anchors>
 				<Scripts>
 					<OnLoad>
-						this.roll = "OS"
-						this.tooltip = "Roll for Off Spec"
+						self.roll = "OS"
+						self.tooltip = "Roll for Off Spec"
 					</OnLoad>
 				</Scripts>
 			</Button>
@@ -801,15 +728,16 @@
 				</Anchors>
 				<Scripts>
 					<OnLoad>
-						this.roll = "TMOG"
-						this.tooltip = "Roll for Transmog"
+						self.roll = "TMOG"
+						self.tooltip = "Roll for Transmog"
 					</OnLoad>
 				</Scripts>
 			</Button>
 			<Button name="$parentPassButton" inherits="UIPanelCloseButton">
+                <Size x="20" y="20"/>
 				<Anchors>
 					<Anchor point="TOPRIGHT" relativeTo="$parentCorner" relativePoint="TOPRIGHT">
-						<Offset x="4" y="4"/>
+						<Offset x="-2" y="-2"/>
 					</Anchor>
 				</Anchors>
 				<Scripts>
@@ -817,7 +745,7 @@
 						SmokeyLoot.Roll("PASS")
 					</OnClick>
 					<OnEnter>
-						GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 						GameTooltip:SetText(PASS)
 					</OnEnter>
 					<OnLeave>
@@ -828,13 +756,21 @@
 		</Frames>
 		<Scripts>
 			<OnLoad>
-				this:SetScale(1.1)
+				self:SetScale(1.1)
+                self:SetBackdrop({
+                    bgFile = "Interface\\DialogFrame\\UI-DialogBox-Gold-Background",
+                    edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Gold-Border",
+                    tile = true,
+                    insets = { left = 11, right = 12, top = 12, bottom = 11 },
+                    tileSize = 32,
+                    edgeSize = 32
+                })
 			</OnLoad>
 			<OnMouseDown>
-				this:StartMoving()
+				self:StartMoving()
 			</OnMouseDown>
 			<OnMouseUp>
-				this:StopMovingOrSizing()
+				self:StopMovingOrSizing()
 			</OnMouseUp>
 			<OnShow>
 				SmokeyLoot.PopupFrame_OnShow()
@@ -842,48 +778,13 @@
 		</Scripts>
 	</Frame>
 	<!-- Master loot frame -->
-	<Frame name="SmokeyLootMLFrame" toplevel="true" movable="true" hidden="true" enableMouse="true" parent="UIParent">
+	<Frame name="SmokeyLootMLFrame" inherits="TooltipBackdropTemplate" toplevel="true" movable="true" hidden="true" enableMouse="true" parent="UIParent">
 		<Size x="358" y="266"/>
 		<Anchors>
 			<Anchor point="CENTER"/>
 		</Anchors>
-		<Backdrop bgFile="Interface\Tooltips\UI-Tooltip-Background" edgeFile="Interface\Tooltips\UI-Tooltip-Border" tile="true">
-			<TileSize val="32"/>
-			<EdgeSize val="16"/>
-			<BackgroundInsets left="5" right="5" top="5" bottom="5"/>
-		</Backdrop>
-		<!-- <Backdrop bgFile="Interface\Buttons\WHITE8X8" tile="true">
-			<TileSize val="8"/>
-			<Color r="0" g="0" b="0" a="1"/>
-		</Backdrop> -->
 		<Layers>
 			<Layer level="BACKGROUND">
-				<!-- <Texture name="$parentLeft" file="Interface\CharacterFrame\UI-CharacterFrame-GroupIndicator">
-					<Size x="24" y="16"/>
-					<Anchors>
-						<Anchor point="TOPLEFT">
-							<Offset x="0" y="14"/>
-						</Anchor>
-					</Anchors>
-					<TexCoords left="0" right="0.1875" top="0" bottom="1"/>
-				</Texture>
-				<Texture name="$parentRight" file="Interface\CharacterFrame\UI-CharacterFrame-GroupIndicator">
-					<Size x="24" y="16"/>
-					<Anchors>
-						<Anchor point="TOPLEFT" relativeTo="$parentLeft" relativePoint="TOPRIGHT">
-							<Offset x="35" y="0"/>
-						</Anchor>
-					</Anchors>
-					<TexCoords left="0.53125" right="0.71875" top="0" bottom="1"/>
-				</Texture>
-				<Texture name="$parentMiddle" file="Interface\CharacterFrame\UI-CharacterFrame-GroupIndicator">
-					<Size x="0" y="16"/>
-					<Anchors>
-						<Anchor point="LEFT" relativeTo="$parentLeft" relativePoint="RIGHT"/>
-						<Anchor point="RIGHT" relativeTo="$parentRight" relativePoint="LEFT"/>
-					</Anchors>
-					<TexCoords left="0.1875" right="0.53125" top="0" bottom="1"/>
-				</Texture> -->
 				<Texture file="Interface\HelpFrame\HelpFrameTab-Active">
 					<Anchors>
 						<Anchor point="TOPLEFT">
@@ -907,7 +808,7 @@
 				<DisabledTexture file="Interface\Buttons\UI-GuildButton-MOTD-Disabled"/>
 				<Scripts>
 					<OnEnter>
-						GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 						GameTooltip:SetText("Announce loot")
 						GameTooltip:Show()
 					</OnEnter>
@@ -928,7 +829,7 @@
 				</Anchors>
 				<Scripts>
 					<OnEnter>
-						GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
+						GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 						GameTooltip:SetText("No transmog shenanigans")
 						GameTooltip:Show()
 					</OnEnter>
@@ -937,7 +838,7 @@
 					</OnLeave>
 					<OnClick>
                         SmokeyLoot.IgnoreTmog_OnClick(self)
-						PlaySound("igMainMenuOptionCheckBoxOn")
+						-- PlaySound("igMainMenuOptionCheckBoxOn")
 					</OnClick>
 				</Scripts>
 			</CheckButton>
@@ -990,19 +891,18 @@
 			</Button>
 		</Frames>
 		<Scripts>
-			<OnLoad>
-				this:SetBackdropColor(0, 0, 0)
-				this:RegisterForDrag("LeftButton")
-				this:SetClampedToScreen(true)
+			<OnLoad inherit="prepend">
+				self:RegisterForDrag("LeftButton")
+				self:SetClampedToScreen(true)
 			</OnLoad>
 			<OnDragStart>
-				if this:IsMovable() then
-					this:StartMoving()
+				if self:IsMovable() then
+					self:StartMoving()
 				end
 			</OnDragStart>
 			<OnDragStop>
-				if this:IsMovable() then
-					this:StopMovingOrSizing()
+				if self:IsMovable() then
+					self:StopMovingOrSizing()
 				end
 			</OnDragStop>
 			<OnShow>
@@ -1011,17 +911,15 @@
 		</Scripts>
 	</Frame>
 	<!-- Import frame -->
-	<Frame name="SmokeyLootImportFrame" movable="true" parent="UIParent" enableMouse="true" toplevel="true" frameStrata="HIGH" hidden="true">
+	<Frame name="SmokeyLootImportFrame" inherits="TooltipBorderedFrameTemplate" movable="true" parent="UIParent" enableMouse="true" toplevel="true" frameStrata="HIGH" hidden="true" registerForDrag="LeftButton">
 		<Size x="420" y="420"/>
 		<Anchors>
 			<Anchor point="CENTER"/>
 		</Anchors>
-		<Backdrop bgFile="Interface\Tooltips\UI-Tooltip-Background" edgeFile="Interface\Tooltips\UI-Tooltip-Border" tile="true">
-			<TileSize val="32"/>
-			<EdgeSize val="16"/>
-			<BackgroundInsets left="5" right="5" top="5" bottom="5"/>
-			<Color r="0" g="0" b="0"/>
-		</Backdrop>
+        <KeyValues>
+            <KeyValue key="backdropColor" value="BLACK_FONT_COLOR" type="global"/>
+            <KeyValue key="backdropColorAlpha" value="0.9" type="number"/>
+        </KeyValues>
 		<Frames>
 			<Button name="$parentCloseButton" inherits="UIPanelCloseButton">
 				<Anchors>
@@ -1040,16 +938,16 @@
 						<Size x="388" y="348"/>
 						<Scripts>
 							<OnShow>
-								this:HighlightText()
+								self:HighlightText()
 							</OnShow>
 							<OnTextChanged>
-								ScrollingEdit_OnTextChanged()
+								ScrollingEdit_OnTextChanged(self, self:GetParent())
 							</OnTextChanged>
 							<OnCursorChanged>
-								ScrollingEdit_OnCursorChanged(arg1, arg2, arg3, arg4)
+								ScrollingEdit_OnCursorChanged(self, x, y, w, h)
 							</OnCursorChanged>
 							<OnUpdate>
-								ScrollingEdit_OnUpdate()
+								ScrollingEdit_OnUpdate(self, elapsed, self:GetParent())
 							</OnUpdate>
 							<OnEscapePressed>
 								SmokeyLootImportFrame:Hide()
@@ -1072,7 +970,7 @@
 					</OnClick>
 				</Scripts>
 			</Button>
-			<CheckButton name="$parentEnablePlusOne" inherits="UIOptionsCheckButtonTemplate" checked="true">
+			<CheckButton name="$parentEnablePlusOne" inherits="UICheckButtonTemplate" checked="true">
 				<Size x="32" y="32"/>
 				<Anchors>
 					<Anchor point="TOPLEFT" relativeTo="$parentOkButton" relativePoint="TOPLEFT">
@@ -1092,11 +990,11 @@
 				</Layers>
 				<Scripts>
 					<OnShow>
-						this:SetChecked(bit.band(SMOKEYLOOT.RAID.flags or 0, SmokeyLoot.RAID_FLAG_PLUS_ONE) ~= 0)
+						self:SetChecked(bit.band(SMOKEYLOOT.RAID.flags or 0, SmokeyLoot.RAID_FLAG_PLUS_ONE) ~= 0)
 					</OnShow>
 				</Scripts>
 			</CheckButton>
-			<CheckButton name="$parentEnableBongoAltRule" inherits="UIOptionsCheckButtonTemplate" checked="false" hidden="true">
+			<CheckButton name="$parentEnableBongoAltRule" inherits="UICheckButtonTemplate" checked="false" hidden="true">
 				<Size x="32" y="32"/>
 				<Anchors>
 					<Anchor point="TOPLEFT" relativeTo="$parentEnablePlusOne" relativePoint="BOTTOMLEFT">
@@ -1117,23 +1015,20 @@
 				<Scripts>
 					<OnShow>
                         if bit.band(SMOKEYLOOT.RAID.flags or 0, SmokeyLoot.RAID_FLAG_PRIO_ALTS) ~= 0 then
-                            this:SetChecked(true)
+                            self:SetChecked(true)
                         else
-                            this:SetChecked(false)
+                            self:SetChecked(false)
                         end
 					</OnShow>
 				</Scripts>
 			</CheckButton>
 		</Frames>
 		<Scripts>
-			<OnLoad>
-				this:RegisterForDrag("LeftButton")
-			</OnLoad>
 			<OnDragStart>
-				this:StartMoving()
+				self:StartMoving()
 			</OnDragStart>
 			<OnDragStop>
-				this:StopMovingOrSizing()
+				self:StopMovingOrSizing()
 			</OnDragStop>
 		</Scripts>
 	</Frame>
@@ -1148,20 +1043,18 @@
 			</Layer>
 		</Layers>
 	</Frame>
-    <Frame name="SmokeyLootDialogFrame" parent="UIParent" hidden="true" toplevel="true" movable="true" enableMouse="true">
+    <Frame name="SmokeyLootDialogFrame" inherits="TooltipBorderedFrameTemplate" parent="UIParent" hidden="true" toplevel="true" movable="true" enableMouse="true">
         <Size x="400" y="280"/>
         <Anchors>
             <Anchor point="CENTER"><Offset x="0" y="100"/></Anchor>
         </Anchors>
-        <Backdrop bgFile="Interface\ItemTextFrame\ItemText-Stone-TopLeft" edgeFile="Interface\DialogFrame\UI-DialogBox-Border" tile="true">
-            <TileSize val="260"/>
-            <EdgeSize val="32"/>
-            <BackgroundInsets left="5" right="5" top="5" bottom="5"/>
-            <Color r="0.1" g="0.1" b="0.1" a="1"/>
-        </Backdrop>
+        <KeyValues>
+            <KeyValue key="backdropColor" value="BLACK_FONT_COLOR" type="global"/>
+            <KeyValue key="backdropColorAlpha" value="0.9" type="number"/>
+        </KeyValues>
         <Layers>
             <Layer level="ARTWORK">
-                <FontString name="SmokeyLootDialogFrameText" inherits="GameFontNormal" justifyH="CENTER">
+                <FontString name="SmokeyLootDialogFrameText" inherits="GameFontNormal">
                     <Size x="330" y="0"/>
                     <Anchors>
                         <Anchor point="TOP"><Offset x="0" y="-30"/></Anchor>
@@ -1204,22 +1097,22 @@
                 </Anchors>
 				<Scripts>
                     <OnLoad>
-                        ScrollFrame_OnLoad()
-                        this.Buttons = {}
-                        this.data = {}
+                        ScrollFrame_OnLoad(self)
+                        self.Buttons = {}
+                        self.data = {}
                         for i = 1, 9 do
                             local button = CreateFrame("Button", "SmokeyLootDialogFrameScrollChildButton"..i, SmokeyLootDialogFrame, "SmokeyLootScrollFrameButtonTemplate")
                             if i == 1 then
                                 button:SetPoint("TOPLEFT", SmokeyLootDialogFrameScrollFrame, 5, -5)
                             else
-                                button:SetPoint("TOPLEFT", this.Buttons[i-1], "BOTTOMLEFT", 0, 0)
+                                button:SetPoint("TOPLEFT", self.Buttons[i-1], "BOTTOMLEFT", 0, 0)
                             end
                             button:SetID(i)
-                            table.insert(this.Buttons, button)
+                            table.insert(self.Buttons, button)
                         end
                     </OnLoad>
 					<OnVerticalScroll>
-						FauxScrollFrame_OnVerticalScroll(16, SmokeyLoot.DialogScrollFrame_Update);
+						FauxScrollFrame_OnVerticalScroll(self, offset, 16, SmokeyLoot.DialogScrollFrame_Update);
 					</OnVerticalScroll>
 				</Scripts>
             </ScrollFrame>
@@ -1229,9 +1122,6 @@
                     <Anchor point="TOPLEFT" relativeTo="SmokeyLootDialogFrameScrollFrame"><Offset x="0" y="5"/></Anchor>
                     <Anchor point="BOTTOMRIGHT" relativeTo="SmokeyLootDialogFrameScrollFrame"><Offset x="28" y="-5"/></Anchor>
                 </Anchors>
-                <Backdrop edgeFile="Interface\Tooltips\UI-Tooltip-Border">
-                    <EdgeSize val="16"/>
-                </Backdrop>
             </Frame>
         </Frames>
         <Scripts>
@@ -1245,12 +1135,12 @@
                 SmokeyLoot.UpdateFrame()
             </OnHide>
             <OnMouseDown>
-                if this:IsMovable() then
-                    this:StartMoving()
+                if self:IsMovable() then
+                    self:StartMoving()
                 end
             </OnMouseDown>
             <OnMouseUp>
-                this:StopMovingOrSizing()
+                self:StopMovingOrSizing()
             </OnMouseUp>
         </Scripts>
     </Frame>

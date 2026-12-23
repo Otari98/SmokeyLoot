@@ -1,4 +1,4 @@
-## Interface: 11200
+## Interface: 16001
 ## Title: SmokeyLoot |cffc79c6e-Spit-|r
 ## Author: Otari
 ## Version: 17
