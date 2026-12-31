@@ -1,7 +1,5 @@
 -- PizzaSauce: Smooth, declarative animation library for WoW 1.12
 
-local _G = getfenv(0)
-
 local lib = {}
 lib.version = "0.1.1"
 PizzaSauce = lib

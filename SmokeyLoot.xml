@@ -89,7 +89,7 @@
                         SmokeyLootScrollFrame.values = { 0, 0, 0 }
                     </OnLoad>
 					<OnVerticalScroll>
-						FauxScrollFrame_OnVerticalScroll(16, SmokeyLoot.UpdateFrame)
+						FauxScrollFrame_OnVerticalScroll(16, function() SmokeyLoot.UpdateFrame(true) end)
                         SmokeyLootScrollFrame.values[SmokeyLootFrame.selectedTab or 1] = SmokeyLootScrollFrame:GetVerticalScroll()
 					</OnVerticalScroll>
 					<OnShow>
@@ -525,7 +525,8 @@
 						SmokeyLoot.EditEntryFrame_OnHide()
 					</OnHide>
                     <OnShow>
-                        local dialog = StaticPopup_FindVisible("SMOKEYLOOT_IMPORT_CANCEL") or (SmokeyLootDialogFrame:IsVisible() and SmokeyLootDialogFrame)
+                        SmokeyLoot.UpdateFrame()
+                        local dialog = StaticPopup_FindVisible("SMOKEYLOOT_IMPORT_CONFIRM") or (SmokeyLootDialogFrame:IsVisible() and SmokeyLootDialogFrame)
                         if dialog then dialog:Hide() end
                     </OnShow>
 					<OnDragStart>
@@ -1237,7 +1238,7 @@
         <Scripts>
             <OnShow>
                 SmokeyLoot.UpdateFrame()
-                local dialog = StaticPopup_FindVisible("SMOKEYLOOT_IMPORT_CANCEL") or (SmokeyLootEditEntryFrame:IsVisible() and SmokeyLootEditEntryFrame)
+                local dialog = StaticPopup_FindVisible("SMOKEYLOOT_IMPORT_CONFIRM") or (SmokeyLootEditEntryFrame:IsVisible() and SmokeyLootEditEntryFrame)
                 if dialog then dialog:Hide() end
             </OnShow>
             <OnHide>

@@ -1,5 +1,5 @@
 _G = _G or getfenv(0)
-SmokeyLoot = SmokeyLoot or {}
+SmokeyLoot = {}
 
 local axes, axes2H, bows, guns, maces, maces2H, polearms, swords, swords2H, staves, fists, miscellaneous, daggers, thrown, crossbows, wands, fishingPole = GetAuctionItemSubClasses(1)
 local miscellaneous, cloth, leather, mail, plate, shields, librams, idols, totems = GetAuctionItemSubClasses(2)

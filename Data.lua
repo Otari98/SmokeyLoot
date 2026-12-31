@@ -1,9 +1,75 @@
-SmokeyLoot = SmokeyLoot or {}
 local L = SmokeyLoot.L
 
 SmokeyLoot.RAID_FLAG_PLUS_ONE = 1
 SmokeyLoot.RAID_FLAG_PRIO_ALTS = 2
 SmokeyLoot.RAID_FLAG_BONUS = 4
+
+SmokeyLoot.AddonName = "SmokeyLoot"
+SmokeyLoot.AddonMessageMaxLength = 255 - string.len(SmokeyLoot.AddonName.."\t")
+
+SmokeyLoot.Sounds = {
+    dropped = { "choir", "alert", "rizz", "drumroll", "zelda-item", "soad-wake-up" },
+    won = { "jackpot", "mission-complete", "confetti", "duck", "congrats", "epicsaxguy", "gigachad-phonk", "money", "livesey" },
+    lost = { "sad", "wasted", "not-fine", "spongebob", "pacman", "loser-tune", "loser-horn", "mario", "bo-womp", "titanic", "meow", "guts", "sad-trumpet" },
+    outrolled = { "faaah", "fart", "bruh", "shocked", "hell-nah", "oof", "bo-womp", "wth", "oh-no", "oh-nou", "nope" },
+    rolled69 = { "noice", "nice" },
+    rolled1 = { "faaah", "bruh", "shocked", "hell-nah", "oof", "haha", "wasted", "omg", "sad-trumpet", "bo-womp", "wth" },
+    rolled100 = { "drop", "mlg-ohhh", "mlg-legolas", "headshot", "mlg", "turn-down-for-what", "damn-son", "gigachad" },
+    unwinnable = { "stupid-boy", "are-you-stupid", "freeman-you-fool", "bruh", "bo-womp", "huh", "confused-song", "nope", "crazy" },
+}
+
+SmokeyLoot.fmt = {
+    trade = "|cffffffff|Hplayer:%s|h[%s]|h|r (%d %s) trade %s to |cffffffff|Hplayer:%s|h[%s]|h|r (%d %s)",
+    tradeWhisper = "Please, trade %s to |cffffffff|Hplayer:%s|h[%s]|h|r after collecting transmog appearance. <3",
+    win = "|cffffffff|Hplayer:%s|h[%s]|h|r wins %s (%d %s)",
+}
+
+SmokeyLoot.Patterns = {
+    newMaster = string.gsub(ERR_NEW_LOOT_MASTER_S, "%%s", "(.+)"), -- "(.+) is now the loot master."
+    rollResult = string.gsub(string.gsub(RANDOM_ROLL_RESULT, "%%s", "(.+)"), "%%d %(%%d%-%%d%)", "(%%d+) %%((%%d+)%%-(%%d+)%%)"), -- "(.+) rolls (%d+) %((%d+)%-(%d+)%)"
+    memberJoined = string.gsub(ERR_RAID_MEMBER_ADDED_S, "%%s", "(.+)"), -- "(.+) has joined the raid group"
+    memberLeft = string.gsub(ERR_RAID_MEMBER_REMOVED_S, "%%s", "(.+)"), -- "(.+) has left the raid group"
+    resist = string.gsub(string.gsub(ITEM_RESIST_SINGLE, "%%c%%d", "+(%%d+)"), "%%s", ".+"), -- "+(%d+) .+ Resistance"
+    classes = string.gsub(ITEM_CLASSES_ALLOWED, "%%s", "(.*)"), -- "Classes: (.*)"
+    minLevel = string.gsub(ITEM_MIN_LEVEL, "%%d", "(.*)"), -- "Requires Level (.*)"
+}
+
+SmokeyLoot.OfficerRanks = {
+    ["Dank Sparrow"] = 0,
+    ["Lieutenant Kush"] = 1,
+    ["Hemp Corsair"] = 2,
+}
+SmokeyLoot.BongRank = 3
+
+SmokeyLoot.AltRanks = {
+    ["Swab Toker"] = 7,
+    ["Hemp Corsair"] = SmokeyLoot.OfficerRanks["Hemp Corsair"],
+}
+
+SmokeyLoot.ClassColors = {}
+for class, color in pairs(RAID_CLASS_COLORS) do
+    SmokeyLoot.ClassColors[class] = string.format("|cff%02x%02x%02x", color.r * 255, color.g * 255, color.b * 255)
+end
+
+SmokeyLoot.BlacklistItems = {
+    [20739] = true, -- Mechanical Horse
+    [36550] = true, -- Spotted Qiraji Battle Tank
+    [36551] = true, -- Black Drake
+    [92080] = true, -- Molten Corehound
+    [36666] = true, -- Plagued Riding Spider
+    [19902] = true, -- Swift Zulian Tiger
+    [19872] = true, -- Armored Razzashi Raptor
+    [92082] = true, -- Felforged Dreadhound
+    [30018] = true, -- Emerald Drake
+    [30017] = true, -- Onyxian Drake
+    [17966] = true, -- Onyxia Hide Backpack
+}
+
+SmokeyLoot.RankPrioItems = {
+    [61184] = true, -- The Scythe of Elune
+}
+
+SmokeyLoot.RollWeights = { HR = 4, SR = 3, MS = 2, OS = 1, TMOG = 1 }
 
 SmokeyLoot.LootTemplate = {
 [2139]={33249,33250,33251,33252,33253,33254,33255,33256,33340,41987,42289,42290},
@@ -126,26 +192,26 @@ SmokeyLoot.LootTemplate[2020042] = {42165,61196,61197,61522,61523,61524,61525,61
 
 
 SmokeyLoot.NonTradeableBosses = {
-	["Lord Kazzak"] = true,
-	["Azuregos"] = true,
-	["Cla'ckora"] = true,
-	["Emeriss"] = true,
-	["Lethon"] = true,
-	["Taerar"] = true,
-	["Ysondre"] = true,
-	["Nerubian Overseer"] = true,
-	["Dark Reaver of Karazhan"] = true,
-	["Ostarius"] = true,
-	["Concavius"] = true,
-	["Moo"] = true,
-	["High Marshal Whirlaxis"] = true,
-	["Prince Skaldrenox"] = true,
-	["Baron Kazum"] = true,
-	["Lord Skwol"] = true,
+    ["Lord Kazzak"] = true,
+    ["Azuregos"] = true,
+    ["Cla'ckora"] = true,
+    ["Emeriss"] = true,
+    ["Lethon"] = true,
+    ["Taerar"] = true,
+    ["Ysondre"] = true,
+    ["Nerubian Overseer"] = true,
+    ["Dark Reaver of Karazhan"] = true,
+    ["Ostarius"] = true,
+    ["Concavius"] = true,
+    ["Moo"] = true,
+    ["High Marshal Whirlaxis"] = true,
+    ["Prince Skaldrenox"] = true,
+    ["Baron Kazum"] = true,
+    ["Lord Skwol"] = true,
 }
 
 SmokeyLoot.Raids = {
-	[L["Molten Core"]] = {
+    [L["Molten Core"]] = {
         ["Incindis"] = 52145,
         ["Lucifron"] = 12118,
         ["Magmadar"] = 11982,
@@ -160,11 +226,11 @@ SmokeyLoot.Raids = {
         ["Majordomo Executus"] = 179703,
         ["Ragnaros"] = 11502,
     },
-	[L["Onyxia's Lair"]] = {
+    [L["Onyxia's Lair"]] = {
         ["Onyxia"] = 10184,
         ["Broodcommander Axelus"] = 49018,
     },
-	[L["Lower Karazhan Halls"]] = {
+    [L["Lower Karazhan Halls"]] = {
         ["Master Blacksmith Rolfen"] = 61319,
         ["Brood Queen Araxxna"] = 61221,
         ["Grizikil"] = 61224,
@@ -172,7 +238,7 @@ SmokeyLoot.Raids = {
         ["Lord Blackwald II"] = 61222,
         ["Moroes"] = 2000244,
     },
-	[L["Zul'Gurub"]] = {
+    [L["Zul'Gurub"]] = {
         ["High Priestess Jeklik"] = 14517,
         ["High Priest Venoxis"] = 14507,
         ["Witherbark Speaker"] = 2000111,
@@ -192,7 +258,7 @@ SmokeyLoot.Raids = {
         ["Jin'do the Hexxer"] = 11380,
         ["Hakkar"] = 14834,
     },
-	[L["Ruins of Ahn'Qiraj"]] = {
+    [L["Ruins of Ahn'Qiraj"]] = {
         ["Kurinnaxx"] = 15348,
         ["General Rajaxx"] = 15341,
         ["Moam"] = 15340,
@@ -200,7 +266,7 @@ SmokeyLoot.Raids = {
         ["Ayamiss the Hunter"] = 15369,
         ["Ossirian the Unscarred"] = 15339,
     },
-	[L["Blackwing Lair"]] = {
+    [L["Blackwing Lair"]] = {
         ["Razorgore the Untamed"] = 12435,
         ["Vaelastrasz the Corrupt"] = 13020,
         ["Broodlord Lashlayer"] = 12017,
@@ -211,11 +277,11 @@ SmokeyLoot.Raids = {
         ["Nefarian"] = 11583,
         ["Ezzel Darkbrewer"] = 65148,
     },
-	[L["Emerald Sanctum"]] = {
+    [L["Emerald Sanctum"]] = {
         ["Erennius"] = 60747,
         ["Solnius"] = 60748,
     },
-	[L["Ahn'Qiraj Temple"]] = {
+    [L["Ahn'Qiraj Temple"]] = {
         ["The Prophet Skeram"] = 15263,
         ["Vem"] = 15544,
         ["Lord Kri"] = 15511,
@@ -229,7 +295,7 @@ SmokeyLoot.Raids = {
         ["Ouro"] = 15517,
         ["C'Thun"] = 15727,
     },
-	[L["Naxxramas"]] = {
+    [L["Naxxramas"]] = {
         ["Patchwerk"] = 16028,
         ["Grobbulus"] = 15931,
         ["Gluth"] = 15932,
@@ -249,7 +315,7 @@ SmokeyLoot.Raids = {
         ["Sapphiron"] = 15989,
         ["Kel'Thuzad"] = 15990,
     },
-	[L["Tower of Karazhan"]] = {
+    [L["Tower of Karazhan"]] = {
         ["Keeper Gnarlmoon"] = 61939,
         ["Ley-Watcher Incantagos"] = 61946,
         ["Anomalus"] = 61951,
@@ -260,7 +326,7 @@ SmokeyLoot.Raids = {
         ["Kruul"] = 59991,
         ["Mephistroth"] = 93333,
     },
-	[L["Timbermaw Hold"]] = {
+    [L["Timbermaw Hold"]] = {
         ["Karrsh the Sentinel"] = 62934,
         ["Rotgrowl"] = 62936,
         ["Loktanag the Vile"] = 2139,
@@ -272,17 +338,17 @@ SmokeyLoot.Raids = {
         ["Ursol"] = 62947,
         ["Peroth'arn"] = 60686,
     },
-	["Lord Kazzak"] = { ["Lord Kazzak"] = 63108 },
-	["Azuregos"] = { ["Azuregos"] = 63107 },
-	["Cla'ckora"] = { ["Cla'ckora"] = 59963 },
-	["Emeriss"] = { ["Emeriss"] = 2000148 },
-	["Lethon"] = { ["Lethon"] = 2000147 },
-	["Taerar"] = { ["Taerar"] = 2000149 },
-	["Ysondre"] = { ["Ysondre"] = 2000146 },
-	["Nerubian Overseer"] = { ["Nerubian Overseer"] = 2000153 },
-	["Dark Reaver of Karazhan"] = { ["Dark Reaver of Karazhan"] = 2000375 },
-	["Ostarius"] = { ["Ostarius"] = 80935 },
-	["Concavius"] = { ["Concavius"] = 2000376 },
+    ["Lord Kazzak"] = { ["Lord Kazzak"] = 63108 },
+    ["Azuregos"] = { ["Azuregos"] = 63107 },
+    ["Cla'ckora"] = { ["Cla'ckora"] = 59963 },
+    ["Emeriss"] = { ["Emeriss"] = 2000148 },
+    ["Lethon"] = { ["Lethon"] = 2000147 },
+    ["Taerar"] = { ["Taerar"] = 2000149 },
+    ["Ysondre"] = { ["Ysondre"] = 2000146 },
+    ["Nerubian Overseer"] = { ["Nerubian Overseer"] = 2000153 },
+    ["Dark Reaver of Karazhan"] = { ["Dark Reaver of Karazhan"] = 2000375 },
+    ["Ostarius"] = { ["Ostarius"] = 80935 },
+    ["Concavius"] = { ["Concavius"] = 2000376 },
 }
 
 SmokeyLoot.EncounterEndBossYell = {
@@ -314,148 +380,148 @@ for zone, bosses in pairs(SmokeyLoot.Raids) do
 end
 
 SmokeyLoot.TransmogInvTypes = {
-	["INVTYPE_HEAD"] = 1,
-	["INVTYPE_SHOULDER"] = 3,
-	["INVTYPE_CHEST"] = 5,
-	["INVTYPE_ROBE"] = 5,
-	["INVTYPE_WAIST"] = 6,
-	["INVTYPE_LEGS"] = 7,
-	["INVTYPE_FEET"] = 8,
-	["INVTYPE_WRIST"] = 9,
-	["INVTYPE_HAND"] = 10,
-	["INVTYPE_CLOAK"] = 15,
-	["INVTYPE_WEAPONMAINHAND"] = 16,
-	["INVTYPE_2HWEAPON"] = 16,
-	["INVTYPE_WEAPON"] = 16,
-	["INVTYPE_WEAPONOFFHAND"] = 17,
-	["INVTYPE_HOLDABLE"] = 17,
-	["INVTYPE_SHIELD"] = 17,
-	["INVTYPE_RANGED"] = 18,
-	["INVTYPE_RANGEDRIGHT"] = 18,
-	["INVTYPE_TABARD"] = 19,
-	["INVTYPE_BODY"] = 4,
+    ["INVTYPE_HEAD"] = 1,
+    ["INVTYPE_SHOULDER"] = 3,
+    ["INVTYPE_CHEST"] = 5,
+    ["INVTYPE_ROBE"] = 5,
+    ["INVTYPE_WAIST"] = 6,
+    ["INVTYPE_LEGS"] = 7,
+    ["INVTYPE_FEET"] = 8,
+    ["INVTYPE_WRIST"] = 9,
+    ["INVTYPE_HAND"] = 10,
+    ["INVTYPE_CLOAK"] = 15,
+    ["INVTYPE_WEAPONMAINHAND"] = 16,
+    ["INVTYPE_2HWEAPON"] = 16,
+    ["INVTYPE_WEAPON"] = 16,
+    ["INVTYPE_WEAPONOFFHAND"] = 17,
+    ["INVTYPE_HOLDABLE"] = 17,
+    ["INVTYPE_SHIELD"] = 17,
+    ["INVTYPE_RANGED"] = 18,
+    ["INVTYPE_RANGEDRIGHT"] = 18,
+    ["INVTYPE_TABARD"] = 19,
+    ["INVTYPE_BODY"] = 4,
 }
 
 SmokeyLoot.SubTypesForClass = {
-	DRUID = {
-		[L["Cloth"]] = true,
-		[L["Leather"]] = true,
-		[L["Daggers"]] = true,
-		[L["One-Handed Maces"]] = true,
-		[L["Fist Weapons"]] = true,
-		[L["Two-Handed Maces"]] = true,
-		[L["Polearms"]] = true,
-		[L["Staves"]] = true,
-		[L["Idols"]] = true,
-		[L["Miscellaneous"]] = true,
-	},
-	SHAMAN = {
-		[L["Cloth"]] = true,
-		[L["Leather"]] = true,
-		[L["Mail"]] = true,
-		[L["Daggers"]] = true,
-		[L["One-Handed Axes"]] = true,
-		[L["One-Handed Maces"]] = true,
-		[L["Fist Weapons"]] = true,
-		[L["Two-Handed Axes"]] = true,
-		[L["Two-Handed Maces"]] = true,
-		[L["Staves"]] = true,
-		[L["Shields"]] = true,
-		[L["Totems"]] = true,
-		[L["Miscellaneous"]] = true,
-	},
-	PALADIN = {
-		[L["Cloth"]] = true,
-		[L["Leather"]] = true,
-		[L["Mail"]] = true,
-		[L["Plate"]] = true,
-		[L["One-Handed Axes"]] = true,
-		[L["One-Handed Swords"]] = true,
-		[L["One-Handed Maces"]] = true,
-		[L["Two-Handed Axes"]] = true,
-		[L["Two-Handed Swords"]] = true,
-		[L["Two-Handed Maces"]] = true,
-		[L["Polearms"]] = true,
-		[L["Shields"]] = true,
-		[L["Librams"]] = true,
-		[L["Miscellaneous"]] = true,
-	},
-	MAGE = {
-		[L["Cloth"]] = true,
-		[L["Staves"]] = true,
-		[L["Daggers"]] = true,
-		[L["One-Handed Swords"]] = true,
-		[L["Wands"]] = true,
-		[L["Miscellaneous"]] = true,
-	},
-	WARLOCK = {
-		[L["Cloth"]] = true,
-		[L["Staves"]] = true,
-		[L["Daggers"]] = true,
-		[L["One-Handed Swords"]] = true,
-		[L["Wands"]] = true,
-		[L["Miscellaneous"]] = true,
-	},
-	PRIEST = {
-		[L["Cloth"]] = true,
-		[L["Staves"]] = true,
-		[L["Daggers"]] = true,
-		[L["One-Handed Maces"]] = true,
-		[L["Wands"]] = true,
-		[L["Miscellaneous"]] = true,
-	},
-	WARRIOR = {
-		[L["Cloth"]] = true,
-		[L["Leather"]] = true,
-		[L["Mail"]] = true,
-		[L["Plate"]] = true,
-		[L["Daggers"]] = true,
-		[L["Fist Weapons"]] = true,
-		[L["Staves"]] = true,
-		[L["One-Handed Axes"]] = true,
-		[L["One-Handed Swords"]] = true,
-		[L["One-Handed Maces"]] = true,
-		[L["Two-Handed Axes"]] = true,
-		[L["Two-Handed Swords"]] = true,
-		[L["Two-Handed Maces"]] = true,
-		[L["Polearms"]] = true,
-		[L["Shields"]] = true,
-		[L["Bows"]] = true,
-		[L["Guns"]] = true,
-		[L["Crossbows"]] = true,
-		[L["Thrown"]] = true,
-		[L["Miscellaneous"]] = true,
-	},
-	ROGUE = {
-		[L["Cloth"]] = true,
-		[L["Leather"]] = true,
-		[L["Daggers"]] = true,
-		[L["Fist Weapons"]] = true,
-		[L["One-Handed Axes"]] = true,
-		[L["One-Handed Swords"]] = true,
-		[L["One-Handed Maces"]] = true,
-		[L["Bows"]] = true,
-		[L["Guns"]] = true,
-		[L["Crossbows"]] = true,
-		[L["Thrown"]] = true,
-		[L["Miscellaneous"]] = true,
-	},
-	HUNTER = {
-		[L["Cloth"]] = true,
-		[L["Leather"]] = true,
-		[L["Mail"]] = true,
-		[L["Daggers"]] = true,
-		[L["Fist Weapons"]] = true,
-		[L["Staves"]] = true,
-		[L["One-Handed Axes"]] = true,
-		[L["One-Handed Swords"]] = true,
-		[L["Two-Handed Axes"]] = true,
-		[L["Two-Handed Swords"]] = true,
-		[L["Polearms"]] = true,
-		[L["Bows"]] = true,
-		[L["Guns"]] = true,
-		[L["Crossbows"]] = true,
-		[L["Thrown"]] = true,
-		[L["Miscellaneous"]] = true,
-	}
+    DRUID = {
+        [L["Cloth"]] = true,
+        [L["Leather"]] = true,
+        [L["Daggers"]] = true,
+        [L["One-Handed Maces"]] = true,
+        [L["Fist Weapons"]] = true,
+        [L["Two-Handed Maces"]] = true,
+        [L["Polearms"]] = true,
+        [L["Staves"]] = true,
+        [L["Idols"]] = true,
+        [L["Miscellaneous"]] = true,
+    },
+    SHAMAN = {
+        [L["Cloth"]] = true,
+        [L["Leather"]] = true,
+        [L["Mail"]] = true,
+        [L["Daggers"]] = true,
+        [L["One-Handed Axes"]] = true,
+        [L["One-Handed Maces"]] = true,
+        [L["Fist Weapons"]] = true,
+        [L["Two-Handed Axes"]] = true,
+        [L["Two-Handed Maces"]] = true,
+        [L["Staves"]] = true,
+        [L["Shields"]] = true,
+        [L["Totems"]] = true,
+        [L["Miscellaneous"]] = true,
+    },
+    PALADIN = {
+        [L["Cloth"]] = true,
+        [L["Leather"]] = true,
+        [L["Mail"]] = true,
+        [L["Plate"]] = true,
+        [L["One-Handed Axes"]] = true,
+        [L["One-Handed Swords"]] = true,
+        [L["One-Handed Maces"]] = true,
+        [L["Two-Handed Axes"]] = true,
+        [L["Two-Handed Swords"]] = true,
+        [L["Two-Handed Maces"]] = true,
+        [L["Polearms"]] = true,
+        [L["Shields"]] = true,
+        [L["Librams"]] = true,
+        [L["Miscellaneous"]] = true,
+    },
+    MAGE = {
+        [L["Cloth"]] = true,
+        [L["Staves"]] = true,
+        [L["Daggers"]] = true,
+        [L["One-Handed Swords"]] = true,
+        [L["Wands"]] = true,
+        [L["Miscellaneous"]] = true,
+    },
+    WARLOCK = {
+        [L["Cloth"]] = true,
+        [L["Staves"]] = true,
+        [L["Daggers"]] = true,
+        [L["One-Handed Swords"]] = true,
+        [L["Wands"]] = true,
+        [L["Miscellaneous"]] = true,
+    },
+    PRIEST = {
+        [L["Cloth"]] = true,
+        [L["Staves"]] = true,
+        [L["Daggers"]] = true,
+        [L["One-Handed Maces"]] = true,
+        [L["Wands"]] = true,
+        [L["Miscellaneous"]] = true,
+    },
+    WARRIOR = {
+        [L["Cloth"]] = true,
+        [L["Leather"]] = true,
+        [L["Mail"]] = true,
+        [L["Plate"]] = true,
+        [L["Daggers"]] = true,
+        [L["Fist Weapons"]] = true,
+        [L["Staves"]] = true,
+        [L["One-Handed Axes"]] = true,
+        [L["One-Handed Swords"]] = true,
+        [L["One-Handed Maces"]] = true,
+        [L["Two-Handed Axes"]] = true,
+        [L["Two-Handed Swords"]] = true,
+        [L["Two-Handed Maces"]] = true,
+        [L["Polearms"]] = true,
+        [L["Shields"]] = true,
+        [L["Bows"]] = true,
+        [L["Guns"]] = true,
+        [L["Crossbows"]] = true,
+        [L["Thrown"]] = true,
+        [L["Miscellaneous"]] = true,
+    },
+    ROGUE = {
+        [L["Cloth"]] = true,
+        [L["Leather"]] = true,
+        [L["Daggers"]] = true,
+        [L["Fist Weapons"]] = true,
+        [L["One-Handed Axes"]] = true,
+        [L["One-Handed Swords"]] = true,
+        [L["One-Handed Maces"]] = true,
+        [L["Bows"]] = true,
+        [L["Guns"]] = true,
+        [L["Crossbows"]] = true,
+        [L["Thrown"]] = true,
+        [L["Miscellaneous"]] = true,
+    },
+    HUNTER = {
+        [L["Cloth"]] = true,
+        [L["Leather"]] = true,
+        [L["Mail"]] = true,
+        [L["Daggers"]] = true,
+        [L["Fist Weapons"]] = true,
+        [L["Staves"]] = true,
+        [L["One-Handed Axes"]] = true,
+        [L["One-Handed Swords"]] = true,
+        [L["Two-Handed Axes"]] = true,
+        [L["Two-Handed Swords"]] = true,
+        [L["Polearms"]] = true,
+        [L["Bows"]] = true,
+        [L["Guns"]] = true,
+        [L["Crossbows"]] = true,
+        [L["Thrown"]] = true,
+        [L["Miscellaneous"]] = true,
+    }
 }

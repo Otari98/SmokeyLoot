@@ -1,13 +1,14 @@
 ## Interface: 11200
 ## Title: SmokeyLoot |cffc79c6e-Spit-|r
 ## Author: Otari
-## Version: 17
+## Version: 18.0
 ## Notes: A friend in need is a friend indeed, but a friend with weed is better!
 ## SavedVariables: SmokeyLootConfig
 ## SavedVariablesPerCharacter: SMOKEYLOOT
 
 Localization.lua
 Data.lua
+HelperFunctions.lua
 PizzaSauce.lua
 SmokeyLootTemplates.xml
 SmokeyLoot.xml

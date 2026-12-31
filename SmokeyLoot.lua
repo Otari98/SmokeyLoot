@@ -1,42 +1,24 @@
-SmokeyLoot = SmokeyLoot or {}
 local L = SmokeyLoot.L
 local Sauce = PizzaSauce
 
-local SmokeyItem = {}
-SmokeyLoot.Item = SmokeyItem
+local printf = SmokeyLoot.printf
+local debugprint = SmokeyLoot.debugprint
+local debugprintf = SmokeyLoot.debugprintf
+local strsplit = SmokeyLoot.strsplit
+local strtrim = SmokeyLoot.strtrim
+local arraywipe = SmokeyLoot.arraywipe
+local listwipe = SmokeyLoot.listwipe
+local tsize = SmokeyLoot.tsize
+local copytable = SmokeyLoot.copytable
+local find = SmokeyLoot.find
+local CacheItem = SmokeyLoot.CacheItem
+local IsMasterLooter = SmokeyLoot.IsMasterLooter
+local IsOfficer = SmokeyLoot.IsOfficer
 
-SmokeyLoot.Sounds = {
-	dropped = { "choir", "alert", "rizz", "drumroll", "zelda-item", "soad-wake-up" },
-	won = { "jackpot", "mission-complete", "confetti", "duck", "congrats", "epicsaxguy", "gigachad-phonk", "money", "livesey" },
-	lost = { "sad", "wasted", "not-fine", "spongebob", "pacman", "loser-tune", "loser-horn", "mario", "bo-womp", "titanic", "meow", "guts", "sad-trumpet" },
-	outrolled = { "faaah", "fart", "bruh", "shocked", "hell-nah", "oof", "bo-womp", "wth", "oh-no", "oh-nou", "nope" },
-	rolled69 = { "noice", "nice" },
-	rolled1 = { "faaah", "bruh", "shocked", "hell-nah", "oof", "haha", "wasted", "omg", "sad-trumpet", "bo-womp", "wth" },
-	rolled100 = { "drop", "mlg-ohhh", "mlg-legolas", "headshot", "mlg", "turn-down-for-what", "damn-son", "gigachad" },
-	unwinnable = { "stupid-boy", "are-you-stupid", "freeman-you-fool", "bruh", "bo-womp", "huh", "confused-song", "nope", "crazy" },
-}
-
-SmokeyLoot.fmt = {
-	trade = "|cffffffff|Hplayer:%s|h[%s]|h|r (%d %s) trade %s to |cffffffff|Hplayer:%s|h[%s]|h|r (%d %s)",
-	tradeWhisper = "Please, trade %s to |cffffffff|Hplayer:%s|h[%s]|h|r after collecting transmog appearance. <3",
-	win = "|cffffffff|Hplayer:%s|h[%s]|h|r wins %s (%d %s)",
-}
-
-SmokeyLoot.Patterns = {
-	newMaster = string.gsub(ERR_NEW_LOOT_MASTER_S, "%%s", "(.+)"), -- "(.+) is now the loot master."
-	rollResult = string.gsub(string.gsub(RANDOM_ROLL_RESULT, "%%s", "(.+)"), "%%d %(%%d%-%%d%)", "(%%d+) %%((%%d+)%%-(%%d+)%%)"), -- "(.+) rolls (%d+) %((%d+)%-(%d+)%)"
-	memberJoined = string.gsub(ERR_RAID_MEMBER_ADDED_S, "%%s", "(.+)"), -- "(.+) has joined the raid group"
-	memberLeft = string.gsub(ERR_RAID_MEMBER_REMOVED_S, "%%s", "(.+)"), -- "(.+) has left the raid group"
-	resist = string.gsub(string.gsub(ITEM_RESIST_SINGLE, "%%c%%d", "+(%%d+)"), "%%s", ".+"), -- "+(%d+) .+ Resistance"
-	classes = string.gsub(ITEM_CLASSES_ALLOWED, "%%s", "(.*)"), -- "Classes: (.*)"
-	minLevel = string.gsub(ITEM_MIN_LEVEL, "%%d", "(.*)"), -- "Requires Level (.*)"
-}
+SLASH_SMOKEYLOOT1 = "/smokeyloot"
+SLASH_SMOKEYLOOT2 = "/sloot"
 
 SmokeyLoot.CurrentTab = "DATABASE"
-
-SmokeyLoot.AddonName = "SmokeyLoot"
-SmokeyLoot.AddonMessageMaxLength = 255 - string.len(SmokeyLoot.AddonName.."\t")
-
 SmokeyLoot.CurrentLootSource = nil
 SmokeyLoot.Master = nil
 SmokeyLoot.PullingFrom = nil
@@ -46,117 +28,27 @@ SmokeyLoot.DBSyncInitiator = nil
 SmokeyLoot.Pushing = false
 SmokeyLoot.GotResponse = false
 
-local LootButtonsMax = 6
+local MaxLootButtons = 6
 local MaxEntries = 32
+
+local LootLinks = {}
+local Lookup = {}
+local Candidates = {}
+local SRCandidates = {}
+local Ranks = {}
+local Roster = {}
+local Messages = {}
+local Rolls = { HR = {}, SR = {}, MS = {}, OS = {}, TMOG = {}, }
 
 SmokeyLoot.SearchResult = {}
 SmokeyLoot.AlreadyRolled = {}
 SmokeyLoot.MyHRItemIDs = {}
+SmokeyLoot.AddonVersions = {}
+SmokeyLoot.IncomingDB = {}
+SmokeyLoot.BackupRAID = {}
+SmokeyLoot.Item = {}
 
-SmokeyLoot.OfficerRanks = {
-	["Dank Sparrow"] = 0,
-	["Lieutenant Kush"] = 1,
-	["Hemp Corsair"] = 2,
-}
-
-SmokeyLoot.BongRank = 3
-
-SmokeyLoot.AltRanks = {
-	["Swab Toker"] = 7,
-	["Hemp Corsair"] = SmokeyLoot.OfficerRanks["Hemp Corsair"],
-}
-
-SmokeyLoot.ClassColors = {}
-for class, color in pairs(RAID_CLASS_COLORS) do
-	SmokeyLoot.ClassColors[class] = string.format("|cff%02x%02x%02x", color.r * 255, color.g * 255, color.b * 255)
-end
-
-SmokeyLoot.BlacklistItems = {
-	[20739] = true, -- Mechanical Horse
-	[36550] = true, -- Spotted Qiraji Battle Tank
-	[36551] = true, -- Black Drake
-	[92080] = true, -- Molten Corehound
-	[36666] = true, -- Plagued Riding Spider
-	[19902] = true, -- Swift Zulian Tiger
-	[19872] = true, -- Armored Razzashi Raptor
-	[92082] = true, -- Felforged Dreadhound
-	[30018] = true, -- Emerald Drake
-	[30017] = true, -- Onyxian Drake
-	[17966] = true, -- Onyxia Hide Backpack
-}
-
-SmokeyLoot.RankPrioItems = {
-	[61184] = true, -- The Scythe of Elune
-}
-
-local Rolls = { HR = {}, SR = {}, MS = {}, OS = {}, TMOG = {}, }
-local RollWeights = { HR = 4, SR = 3, MS = 2, OS = 1, TMOG = 1 }
-
-local SmokeyAddonVersions = {}
-
-local function printf(f, ...)
-	DEFAULT_CHAT_FRAME:AddMessage("|cffabd473[SmokeyLoot]|r "..string.format(tostring(f), unpack(arg)))
-end
-
-local function debugprint(...)
-	if not SmokeyLootConfig.debugMessages then return end
-	for i = 1, table.getn(arg) do arg[i] = tostring(arg[i]) end
-	DEFAULT_CHAT_FRAME:AddMessage("["..string.format("%.3f", GetTime()).."] "..table.concat(arg, " "))
-end
-
-local function debugprintf(fmt, ...)
-	if not SmokeyLootConfig.debugMessages then return end
-	DEFAULT_CHAT_FRAME:AddMessage("["..string.format("%.3f", GetTime()).."] "..string.format(tostring(fmt), unpack(arg)))
-end
-
-local function strsplit(str, delimiter)
-	if not str then return {} end
-	local splitresult = {}
-	local from = 1
-	local delim_from, delim_to = string.find(str, delimiter, from, true)
-	while delim_from do
-		table.insert(splitresult, string.sub(str, from, delim_from - 1))
-		from = delim_to + 1
-		delim_from, delim_to = string.find(str, delimiter, from, true)
-	end
-	table.insert(splitresult, string.sub(str, from))
-	return splitresult
-end
-
-local function strtrim(s)
-	return (string.gsub(s or "", "^%s*(.-)%s*$", "%1"))
-end
-
-local function arraywipe(arr)
-	if type(arr) ~= "table" then return end
-	for i = table.getn(arr), 1, -1 do table.remove(arr, i) end
-end
-
-local function listwipe(list)
-	for k in pairs(list) do
-		if type(list[k]) == "table" then
-			for k2 in pairs(list[k]) do list[k][k2] = nil end
-		else
-			list[k] = nil
-		end
-	end
-end
-
-local function tsize(t)
-	if type(t) ~= "table" then return 0 end
-    local n = 0
-    for _ in pairs(t) do n = n + 1 end
-    return n
-end
-
-local function copytable(orig)
-    if type(orig) ~= "table" then return orig end
-    local copy = {}
-    for k, v in pairs(orig) do copy[k] = copytable(v) end
-    return copy
-end
-
-function SmokeyItem:Reset()
+function SmokeyLoot.Item:Reset()
 	self.id = nil
 	self.link = nil
 	self.slot = nil
@@ -173,9 +65,10 @@ function SmokeyItem:Reset()
 	self.candidates = ""
 	self.choise = nil
 	listwipe(Rolls)
+    listwipe(SmokeyLoot.AlreadyRolled)
 end
 
-SmokeyItem:Reset()
+SmokeyLoot.Item:Reset()
 
 local function compare(a, b)
     if a.enabled == true and b.enabled == false then return true end
@@ -192,192 +85,24 @@ local function compare(a, b)
     return itemNameA < itemNameB
 end
 
-local function find(array, value)
-	if type(array) ~= "table" then return end
-	for i = 1, table.getn(array) do
-		if type(array[i]) == "table" then
-			for k in pairs(array[i]) do
-				if array[i][k] == value then return i end
-			end
-		elseif array[i] == value then
-			return i
-		end
-	end
-	return nil
+
+CreateFrame("GameTooltip", "SmokeyLootScanTooltip", nil, "GameTooltipTemplate")
+SmokeyLootScanTooltip:SetOwner(WorldFrame, "ANCHOR_NONE")
+CreateFrame("GameTooltip", "SmokeyLootEntryTooltip", UIParent, "GameTooltipTemplate")
+
+CreateFrame("Frame", "SmokeyLootDelayFrame")
+SmokeyLootDelayFrame.Queue = {}
+SmokeyLootDelayFrame.dbElapsed = nil
+SmokeyLootDelayFrame.dbTimeout = 5
+SmokeyLootDelayFrame.QueueFunction = function(delay, func)
+	table.insert(SmokeyLootDelayFrame.Queue, { executeTime = GetTime() + delay, func = func })
 end
 
-local ScanTooltip = CreateFrame("GameTooltip", "SmokeyLootScanTooltip", nil, "GameTooltipTemplate")
-ScanTooltip:SetOwner(WorldFrame, "ANCHOR_NONE")
-
-local function CacheItem(id)
-	if not tonumber(id) or tonumber(id) == 0 then return nil end
-	if not GetItemInfo(id) then
-		ScanTooltip:SetOwner(WorldFrame, "ANCHOR_NONE")
-		ScanTooltip:SetHyperlink("item:"..id)
-		return false
-	end
-	return true
-end
-
-local function IsRed(r, g, b)
-	if not (r and g and b) then return false end
-	return r > 0.9 and g < 0.2 and b < 0.2
-end
-
-function SmokeyLoot.CanRollTransmog(itemID, unit)
-	itemID = tonumber(itemID)
-	if not itemID then return false end
-
-	if not unit then unit = "player" end
-
-	local itemName, itemLink, itemQuality, itemLevel, itemType, itemSubType, itemCount, itemEquipLoc, itemTexture = GetItemInfo(itemID)
-
-	-- not equippable
-	if not itemEquipLoc or not SmokeyLoot.TransmogInvTypes[itemEquipLoc] then return false end
-
-	-- check collection status if Tmog installed
-	if TMOG_CACHE and unit == "player" then
-		for slot, collected in pairs(TMOG_CACHE) do
-			if collected[itemID] then return false end
-		end
-	end
-
-	-- every class can equip off hand frills
-	if itemEquipLoc == "INVTYPE_HOLDABLE" then return true end
-
-	local class, enClass = UnitClass(unit)
-	local _, race = UnitRace(unit)
-
-	-- check itemSubTypes for our class
-	if not SmokeyLoot.SubTypesForClass[enClass][itemSubType] and not (enClass == "PRIEST" and race == "NightElf" and itemSubType == L["Bows"]) then return false end
-
-	-- some bullshit combination
-	if itemType == L["Weapon"] and itemSubType == L["Miscellaneous"] then return false end
-
-	-- check if it is off-hand weapon
-	local canDualWeild = enClass == "WARRIOR" or enClass == "ROGUE" or enClass == "HUNTER"
-	if not canDualWeild and itemEquipLoc == "INVTYPE_WEAPONOFFHAND" then return false end
-
-	-- check if its class restricted
-	ScanTooltip:SetOwner(WorldFrame, "ANCHOR_NONE")
-	ScanTooltip:ClearLines()
-	ScanTooltip:SetHyperlink("item:"..itemID)
-	local numLines = ScanTooltip:NumLines()
-	numLines = (numLines < 15) and numLines or 15
-
-	for i = 1, numLines do
-		local textLeft = _G[ScanTooltip:GetName().."TextLeft"..i]
-		if textLeft then
-			local text = textLeft:GetText()
-			local _, _, classesAllowed = string.find(text or "", SmokeyLoot.Patterns.classes)
-			if classesAllowed and not string.find(classesAllowed, class, 1, true) then return false end
-		end
-	end
-
-	-- all checks passed
-	return true
-end
-
-function SmokeyLoot.CanRollMS(itemID, unit)
-	itemID = tonumber(itemID)
-	if not itemID then return nil end
-	
-	-- Fashion Coin
-	if itemID == 51217 then return false end
-
-	if not unit then unit = "player" end
-
-	local itemName, itemLink, itemQuality, itemLevel, itemType, itemSubType, itemCount, itemEquipLoc, itemTexture = GetItemInfo(itemID)
-	
-	if itemType == L["Recipe"] or itemType == L["Container"] or itemType == L["Trade Goods"] then
-		return false
-	end
-
-	local class, enClass = UnitClass(unit)
-	
-	if (itemType == L["Armor"] or itemType == L["Weapon"]) and itemEquipLoc ~= "" then
-		if not SmokeyLoot.SubTypesForClass[enClass][itemSubType] then return false end
-	end
-
-	local tooltipName = ScanTooltip:GetName()
-	
-	for i = 2, 15 do
-		_G[tooltipName.."TextLeft"..i]:SetTextColor(0, 0, 0)
-		_G[tooltipName.."TextRight"..i]:SetTextColor(0, 0, 0)
-	end
-	
-	ScanTooltip:SetOwner(WorldFrame, "ANCHOR_NONE")
-	ScanTooltip:ClearLines()
-	ScanTooltip:SetHyperlink("item:"..itemID)
-	local numLines = ScanTooltip:NumLines()
-	numLines = (numLines < 15) and numLines or 15
-	for i = 2, numLines do
-		local textLeft = _G[tooltipName.."TextLeft"..i]
-		local textRight = _G[tooltipName.."TextRight"..i]
-		local rL, gL, bL = textLeft:GetTextColor()
-		local rR, gR, bR = textRight:GetTextColor()
-		local text = textLeft:GetText() or ""
-		local _, _, classesAllowed = string.find(text, SmokeyLoot.Patterns.classes)
-		local minLevel = string.find(text, SmokeyLoot.Patterns.minLevel)
-		if classesAllowed then
-			if not string.find(classesAllowed, class, 1, true) then return false end
-		end
-		if string.find(text, L.mount, 1, true) or string.find(text, L.companion, 1, true) or string.find(text, L.toy, 1, true) then
-            return false
-        end
-		if unit == "player" and (IsRed(rL, gL, bL) or IsRed(rR, gR, bR)) and not minLevel then return false end
-	end
-
-	return true
-end
-
-function SmokeyLoot.IsBongoAlt(name)
-	-- if not SMOKEYLOOT.GUILD[name] then return false end
-	-- if not SMOKEYLOOT.GUILD[name].main then return false end
-	-- if not SMOKEYLOOT.GUILD[name].rankName then return false end
-	-- if not AltRanks[SMOKEYLOOT.GUILD[name].rankName] then return false end
-
-	-- local mainInfo = SMOKEYLOOT.GUILD[SMOKEYLOOT.GUILD[name].main]
-	-- if not mainInfo then return false end
-
-	-- if tonumber(mainInfo.rankIndex) then
-	-- 	return tonumber(mainInfo.rankIndex) <= BongRank
-	-- end
-
-	-- return false
-end
-
-function SmokeyLoot.IsOfficer(name)
-	if not name or name == UnitName("player") then
-		local _, myRank = GetGuildInfo("player")
-		return IsInGuild() and SmokeyLoot.OfficerRanks[myRank] ~= nil
-	else
-		local member = SMOKEYLOOT.GUILD[name]
-		if member and member.rankName then
-			return SmokeyLoot.OfficerRanks[member.rankName] ~= nil
-		end
-	end
-end
-
-local function IsMasterLooter()
-	local method, partyIndex = GetLootMethod()
-	return method == "master" and partyIndex == 0
-end
-
-local DelayFrame = CreateFrame("Frame")
-local FuncQueue = {}
-DelayFrame.dbElapsed = nil
-DelayFrame.dbTimeout = 5
-
-local function QueueFunction(delay, func)
-	table.insert(FuncQueue, { executeTime = GetTime() + delay, func = func })
-end
-
-DelayFrame:SetScript("OnUpdate", function()
-	if DelayFrame.dbElapsed and SmokeyLoot.PullingFrom then
-		DelayFrame.dbElapsed = DelayFrame.dbElapsed + arg1
-		if DelayFrame.dbElapsed >= DelayFrame.dbTimeout then
-			DelayFrame.dbElapsed = nil
+SmokeyLootDelayFrame:SetScript("OnUpdate", function()
+	if SmokeyLootDelayFrame.dbElapsed and SmokeyLoot.PullingFrom then
+		SmokeyLootDelayFrame.dbElapsed = SmokeyLootDelayFrame.dbElapsed + arg1
+		if SmokeyLootDelayFrame.dbElapsed >= SmokeyLootDelayFrame.dbTimeout then
+			SmokeyLootDelayFrame.dbElapsed = nil
 			SmokeyLoot.PullingFrom = nil
 			SmokeyLoot.InitiatedDBSync = false
 			SmokeyLoot.DBSyncInProgress = false
@@ -389,15 +114,15 @@ DelayFrame:SetScript("OnUpdate", function()
 			printf("Database transfer aborted - timed out.")
 		end
 	end
-	if not FuncQueue[1] then return end
-	if GetTime() >= FuncQueue[1].executeTime then
-		FuncQueue[1].func()
-		table.remove(FuncQueue, 1)
+	if not SmokeyLootDelayFrame.Queue[1] then return end
+	if GetTime() >= SmokeyLootDelayFrame.Queue[1].executeTime then
+		SmokeyLootDelayFrame.Queue[1].func()
+		table.remove(SmokeyLootDelayFrame.Queue, 1)
 	end
 end)
 
 local function LootPopupOnUpdate()
-    local id = SmokeyItem.id
+    local id = SmokeyLoot.Item.id
 
 	if not GetItemInfo(id) then
 		SmokeyLootPopupFrameMS:EnableMouse(false)
@@ -413,7 +138,7 @@ local function LootPopupOnUpdate()
         local name, itemLink, quality, itemLevel, itemType, itemSubType, itemCount, itemEquipLoc, texture = GetItemInfo(itemString)
         local r, g, b, color = GetItemQualityColor(quality)
         link = string.format("%s|H%s|h[%s]|h|r", color, itemString, name)
-        SmokeyItem.link = link
+        SmokeyLoot.Item.link = link
         SmokeyLootPopupFrameIconFrame.link = link
         SmokeyLootPopupFrameIconFrameIcon:SetTexture(texture)
         SmokeyLootPopupFrameName:SetText(name)
@@ -439,16 +164,14 @@ local function LootPopupOnUpdate()
 	SmokeyLootPopupFrame:SetScript("OnUpdate", nil)
 end
 
-local LootSourceFrame = CreateFrame("Frame", "SmokeyLootLootSourceFrame", WorldFrame)
-LootSourceFrame:Hide()
-LootSourceFrame.elapsed = 0
-LootSourceFrame:SetScript("OnUpdate", function(self, elapsed)
-	if not self then self = this end
-	if not elapsed then elapsed = arg1 end
-	self.elapsed = self.elapsed + elapsed
-	if self.elapsed < 0.2 then return end
-	self.elapsed = 0
-	local guid = SmokeyItem.lootSource
+CreateFrame("Frame", "SmokeyLootLootSourceFrame", WorldFrame)
+SmokeyLootLootSourceFrame:Hide()
+SmokeyLootLootSourceFrame.elapsed = 0
+SmokeyLootLootSourceFrame:SetScript("OnUpdate", function()
+	this.elapsed = this.elapsed + arg1
+	if this.elapsed < 0.2 then return end
+	this.elapsed = 0
+	local guid = SmokeyLoot.Item.lootSource
 	if guid and guid ~= "chest" then
 		if not UnitExists(guid) or not UnitIsDead(guid) then
 			SmokeyLoot.CancelRoll()
@@ -538,12 +261,10 @@ function SmokeyLoot.RegisterBossEvents()
     end
 end
 
-local lookup = {}
-SmokeyLoot.IncomingDB = {}
 function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 	if event == "ADDON_LOADED" then
 		if arg1 ~= SmokeyLoot.AddonName then return end
-		this:UnregisterEvent(event)
+		SmokeyLootFrame:UnregisterEvent(event)
 
 		if not SMOKEYLOOT then SMOKEYLOOT = {} end
 		if not SMOKEYLOOT.DATABASE then SMOKEYLOOT.DATABASE = { date = 0 } end
@@ -573,11 +294,11 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 		if not SMOKEYLOOT then SMOKEYLOOT = {} end
 		if not SMOKEYLOOT.GUILD then SMOKEYLOOT.GUILD = {} end
 
-		listwipe(lookup)
+		listwipe(Lookup)
 		for i = 1, GetNumGuildMembers(true) do
 			local name, rank, rankIndex, level, class, zone, note, officerNote, online, status = GetGuildRosterInfo(i)
 			if name then
-				lookup[name] = true
+				Lookup[name] = true
 				if not SMOKEYLOOT.GUILD[name] then SMOKEYLOOT.GUILD[name] = {} end
 				SMOKEYLOOT.GUILD[name].rankName = rank
 				SMOKEYLOOT.GUILD[name].rankIndex = rankIndex
@@ -587,7 +308,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 		end
 
 		for name in pairs(SMOKEYLOOT.GUILD) do
-			if not lookup[name] then SMOKEYLOOT.GUILD[name] = nil end
+			if not Lookup[name] then SMOKEYLOOT.GUILD[name] = nil end
 		end
 
 		if SmokeyLootFrame:IsShown() then
@@ -600,10 +321,11 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 		SmokeyLoot.EnableRaidControls()
 		SmokeyLoot.RegisterTargetEvents()
         SmokeyLoot.RegisterLootEvents()
+        SmokeyLoot.RegisterBossEvents()
 
 	elseif event == "RAID_ROSTER_UPDATE" then
 		-- debugprint(event)
-		SmokeyLoot.UpdateRollers()
+		SmokeyLoot.ResetRollers()
 		SmokeyLoot.EnableRaidControls()
 		SmokeyLoot.RegisterTargetEvents()
 		
@@ -686,7 +408,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 			return
 		end
 
-		if not SmokeyItem.id then return end
+		if not SmokeyLoot.Item.id then return end
         
 		-- Reading rolls from chat
 		local _, _, player, roll, min, max = string.find(arg1, SmokeyLoot.Patterns.rollResult)
@@ -694,14 +416,12 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 		debugprint(event, "player:", player, "roll:", roll, "max:", max, "AlreadyRolled:", SmokeyLoot.AlreadyRolled[player])
 
 		if isMaster and SmokeyLoot.AlreadyRolled[player] then
-			printf("%s already rolled on %s.", player, SmokeyItem.link)
+			printf("%s already rolled on %s.", player, SmokeyLoot.Item.link)
 		end
 
 		if player and roll and max and not SmokeyLoot.AlreadyRolled[player] then
-			if not string.find(SmokeyItem.candidates, player, 1, true) then
-				if isMaster then
-					printf("%s is not a candidate for %s.", player, SmokeyItem.link)
-				end
+			if isMaster and not string.find(SmokeyLoot.Item.candidates, player, 1, true) then
+                printf("%s is not a candidate for %s.", player, SmokeyLoot.Item.link)
 				return
 			end
 			local index
@@ -763,28 +483,28 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 			if rollType == "HR" then
 				local isAllowed = false
 				for k, v in ipairs(SMOKEYLOOT.DATABASE) do
-					if v.itemID == SmokeyItem.id and v.char == player and v.bonus == max then
+					if v.itemID == SmokeyLoot.Item.id and v.char == player and v.bonus == max then
 						isAllowed = true
 						break
 					end
 				end
 
 				if isAllowed then
-					if max < SmokeyItem.lowestHR then
-						SmokeyItem.lowestHR = max
+					if max < SmokeyLoot.Item.lowestHR then
+						SmokeyLoot.Item.lowestHR = max
 						listwipe(Rolls.HR)
 					end
-					if max == SmokeyItem.lowestHR then
+					if max == SmokeyLoot.Item.lowestHR then
 						Rolls.HR[player] = roll
 					end
 				elseif isMaster then
-					printf("%s is not allowed to roll HR on %s.", player, SmokeyItem.link)
+					printf("%s is not allowed to roll HR on %s.", player, SmokeyLoot.Item.link)
 				end
 
 			elseif rollType == "SR" then
 				local isAllowed = false
 				for k, v in ipairs(SMOKEYLOOT.RAID) do
-					if v.itemID == SmokeyItem.id and v.char == player then
+					if v.itemID == SmokeyLoot.Item.id and v.char == player then
 						Rolls.SR[player] = roll + (v.bonus ~= -1 and v.bonus or 0)
 						isAllowed = true
 						break
@@ -792,35 +512,35 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 				end
 
 				if not isAllowed and isMaster then
-					printf("%s is not allowed to roll SR on %s.", player, SmokeyItem.link)
+					printf("%s is not allowed to roll SR on %s.", player, SmokeyLoot.Item.link)
 				end
 
 			elseif rollType == "MS" then
 				local isAllowed = false
 				for i = 1, 40 do
 					if UnitName("raid"..i) == player then
-						isAllowed = SmokeyLoot.CanRollMS(SmokeyItem.id, "raid"..i)
+						isAllowed = SmokeyLoot.CanRollMS(SmokeyLoot.Item.id, "raid"..i)
 						break
 					end
 				end
 
 				if isAllowed then
-                    if bit.band(SMOKEYLOOT.RAID.flags, SmokeyLoot.RAID_FLAG_PLUS_ONE) == 0 or SMOKEYLOOT.RAID[index].pluses == SmokeyItem.lowestPlus then
+                    if bit.band(SMOKEYLOOT.RAID.flags, SmokeyLoot.RAID_FLAG_PLUS_ONE) == 0 or SMOKEYLOOT.RAID[index].pluses == SmokeyLoot.Item.lowestPlus then
 						Rolls.MS[player] = roll
-					elseif SMOKEYLOOT.RAID[index].pluses < SmokeyItem.lowestPlus then
-						SmokeyItem.lowestPlus = SMOKEYLOOT.RAID[index].pluses
+					elseif SMOKEYLOOT.RAID[index].pluses < SmokeyLoot.Item.lowestPlus then
+						SmokeyLoot.Item.lowestPlus = SMOKEYLOOT.RAID[index].pluses
 						Rolls.MS[player] = roll
 						-- discard rolls with higher pluses than new lowest plus
 						for k, v in pairs(Rolls.MS) do
 							for k2, v2 in ipairs(SMOKEYLOOT.RAID) do
-								if v2.char == k and v2.pluses > SmokeyItem.lowestPlus then
+								if v2.char == k and v2.pluses > SmokeyLoot.Item.lowestPlus then
 									Rolls.MS[k] = nil
 								end
 							end
 						end
 					end
 				elseif isMaster then
-					printf("%s is not allowed to roll MS on %s.", player, SmokeyItem.link)
+					printf("%s is not allowed to roll MS on %s.", player, SmokeyLoot.Item.link)
 				end
 
 			elseif rollType == "OS" then
@@ -830,7 +550,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 				local isAllowed
 				for i = 1, 40 do
 					if UnitName("raid"..i) == player then
-						isAllowed = SmokeyLoot.CanRollTransmog(SmokeyItem.id, "raid"..i)
+						isAllowed = SmokeyLoot.CanRollTransmog(SmokeyLoot.Item.id, "raid"..i)
 						break
 					end
 				end
@@ -838,21 +558,21 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 				if isAllowed then
 					Rolls.TMOG[player] = roll
 				elseif isMaster then
-					printf("%s is not allowed to roll Transmog on %s.", player, SmokeyItem.link)
+					printf("%s is not allowed to roll Transmog on %s.", player, SmokeyLoot.Item.link)
 				end
 			end
 
 			SmokeyLoot.AlreadyRolled[player] = true
 
 			local name = UnitName("player")
-			local wasWinner = SmokeyItem.winner == name
-			local wasTmogWinner = SmokeyItem.tmogWinner == name
+			local wasWinner = SmokeyLoot.Item.winner == name
+			local wasTmogWinner = SmokeyLoot.Item.tmogWinner == name
 
 			SmokeyLoot.GetWinner()
 
-			if SmokeyLootConfig.sounds and SmokeyItem.winner ~= name and SmokeyItem.tmogWinner ~= name and (wasWinner or wasTmogWinner or (player == name)) then
+			if SmokeyLootConfig.sounds and SmokeyLoot.Item.winner ~= name and SmokeyLoot.Item.tmogWinner ~= name and (wasWinner or wasTmogWinner or (player == name)) then
 				local soundFile
-				if RollWeights[SmokeyItem.winType] and RollWeights[rollType] and RollWeights[rollType] < RollWeights[SmokeyItem.winType] then
+				if SmokeyLoot.RollWeights[SmokeyLoot.Item.winType] and SmokeyLoot.RollWeights[rollType] and SmokeyLoot.RollWeights[rollType] < SmokeyLoot.RollWeights[SmokeyLoot.Item.winType] then
 					soundFile = SmokeyLoot.Sounds.unwinnable[math.random(table.getn(SmokeyLoot.Sounds.unwinnable))]
 					debugprint("playing unwinnable sound ["..soundFile.."] for ["..name.."]")
 				else
@@ -926,34 +646,34 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
             end
         end
 
-		if arg1 == SmokeyItem.slot and SmokeyItem.lootSource == SmokeyLoot.CurrentLootSource and isMaster then
+		if arg1 == SmokeyLoot.Item.slot and SmokeyLoot.Item.lootSource == SmokeyLoot.CurrentLootSource and isMaster then
 			for i = 1, table.getn(SMOKEYLOOT.RAID) do
-				if SMOKEYLOOT.RAID[i].char == SmokeyItem.winner then
-					if SmokeyItem.winType == "MS" then
+				if SMOKEYLOOT.RAID[i].char == SmokeyLoot.Item.winner then
+					if SmokeyLoot.Item.winType == "MS" then
                         if bit.band(SMOKEYLOOT.RAID.flags, SmokeyLoot.RAID_FLAG_PLUS_ONE) ~= 0 then
 							SMOKEYLOOT.RAID[i].pluses = SMOKEYLOOT.RAID[i].pluses + 1
 						end
-					elseif SmokeyItem.winType == "SR" then
+					elseif SmokeyLoot.Item.winType == "SR" then
 						SMOKEYLOOT.RAID[i].bonus = -1
-					elseif SmokeyItem.winType == "HR" then
+					elseif SmokeyLoot.Item.winType == "HR" then
 						if not SMOKEYLOOT.RAID[i].gotHR then
 							SMOKEYLOOT.RAID[i].gotHR = {}
 						end
-						table.insert(SMOKEYLOOT.RAID[i].gotHR, SmokeyItem.id)
+						table.insert(SMOKEYLOOT.RAID[i].gotHR, SmokeyLoot.Item.id)
 					end
 					break
 				end
 			end
 
 			local channel = IsRaidOfficer() and "RAID_WARNING" or "RAID"
-			if SmokeyItem.givenTo then
-				if SmokeyItem.givenTo == SmokeyItem.tmogWinner then
-					SendChatMessage(string.format(SmokeyLoot.fmt.trade, SmokeyItem.tmogWinner, SmokeyItem.tmogWinner, SmokeyItem.tmogWinRoll, "TMOG", SmokeyItem.link, SmokeyItem.winner, SmokeyItem.winner, SmokeyItem.winRoll, SmokeyItem.winType), channel)
-					if SmokeyItem.tmogWinner ~= UnitName("player") then
-						SendChatMessage(string.format(SmokeyLoot.fmt.tradeWhisper, SmokeyItem.link, SmokeyItem.winner, SmokeyItem.winner), "WHISPER", nil, SmokeyItem.tmogWinner)
+			if SmokeyLoot.Item.givenTo then
+				if SmokeyLoot.Item.givenTo == SmokeyLoot.Item.tmogWinner then
+					SendChatMessage(string.format(SmokeyLoot.fmt.trade, SmokeyLoot.Item.tmogWinner, SmokeyLoot.Item.tmogWinner, SmokeyLoot.Item.tmogWinRoll, "TMOG", SmokeyLoot.Item.link, SmokeyLoot.Item.winner, SmokeyLoot.Item.winner, SmokeyLoot.Item.winRoll, SmokeyLoot.Item.winType), channel)
+					if SmokeyLoot.Item.tmogWinner ~= UnitName("player") then
+						SendChatMessage(string.format(SmokeyLoot.fmt.tradeWhisper, SmokeyLoot.Item.link, SmokeyLoot.Item.winner, SmokeyLoot.Item.winner), "WHISPER", nil, SmokeyLoot.Item.tmogWinner)
 					end
-				elseif SmokeyItem.givenTo == SmokeyItem.winner then
-					SendChatMessage(string.format(SmokeyLoot.fmt.win, SmokeyItem.winner, SmokeyItem.winner, SmokeyItem.link, SmokeyItem.winRoll, SmokeyItem.winType), channel)
+				elseif SmokeyLoot.Item.givenTo == SmokeyLoot.Item.winner then
+					SendChatMessage(string.format(SmokeyLoot.fmt.win, SmokeyLoot.Item.winner, SmokeyLoot.Item.winner, SmokeyLoot.Item.link, SmokeyLoot.Item.winRoll, SmokeyLoot.Item.winType), channel)
 				end
 				SmokeyLoot.PlayRollResultSound()
 				SmokeyLoot.CancelRoll(true)
@@ -964,7 +684,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 			SmokeyLoot.PushRaid()
 		end
 
-		SmokeyLoot.UpdateRollers()
+		SmokeyLoot.ResetRollers()
 
 		if SmokeyLootMLFrame:IsShown() then
 			SmokeyLoot.UpdateMLFrame()
@@ -982,13 +702,11 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 		if channel == "RAID" then
 			if string.find(message, "^StartRoll") and sender == SmokeyLoot.GetLootMasterName() then
 				-- starting roll, show popup
-				local _, _, itemString, count, candidates = string.find(message, "StartRoll:(item:%d+:%d+:%d+:%d+);(%d+);(.*)")
-                if not candidates then return end
-
-                local s, e = string.find(candidates, UnitName("player"), 1, true)
-				if not s then return end
+				local _, _, itemString, count = string.find(message, "StartRoll:(item:%d+:%d+:%d+:%d+);(%d+);")
+                if not itemString then return end
 
                 local _, _, id = string.find(itemString, "item:(%d+)")
+                id = tonumber(id)
 			    local name, itemLink, quality, itemLevel, itemType, itemSubType, itemCount, itemEquipLoc, texture = GetItemInfo(itemString)
 				local r, g, b, color = GetItemQualityColor(quality or 1)
                 local link
@@ -1008,12 +726,12 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 				SmokeyLootPopupFrameName:SetText(name)
 				SmokeyLootPopupFrameName:SetTextColor(r, g, b)
                 if sender ~= UnitName("player") then
-                    SmokeyItem.id = tonumber(id)
-                    SmokeyItem.link = link
-                    SmokeyItem.candidates = candidates
+                    SmokeyLoot.Item.id = id
+                    SmokeyLoot.Item.link = link
+                    -- SmokeyItem.candidates = candidates
                 end
 
-				if SmokeyLoot.MyHRItemIDs[SmokeyItem.id] then
+				if SmokeyLoot.CanRollHR(SmokeyLoot.Item.id) then
 					SmokeyLootPopupFrameHR:EnableMouse(true)
 					SmokeyLootPopupFrameHR:SetAlpha(1)
 				else
@@ -1021,7 +739,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 					SmokeyLootPopupFrameHR:SetAlpha(0.5)
 				end
 
-				if string.sub(candidates, e+1, e+1) == "@" then
+				if SmokeyLoot.CanRollSR(SmokeyLoot.Item.id) then
 					SmokeyLootPopupFrameSR:EnableMouse(true)
 					SmokeyLootPopupFrameSR:SetAlpha(1)
 				else
@@ -1045,8 +763,12 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 					SendAddonMessage(SmokeyLoot.AddonName, "V_"..GetAddOnMetadata(SmokeyLoot.AddonName, "Version"), "RAID")
 
 				elseif string.find(message, "^V_") then
-					local v = tonumber(string.sub(message, 3))
-					SmokeyAddonVersions[sender] = v or 0
+                    message = string.sub(message, 3)
+                    local version = 0
+                    local _, _, major, patch = string.find(message, "^(%d+)%.(%d+)$")
+                    if not major then major = tonumber(message) end
+                    if major then version = major * 100 + (patch or 0) end
+					SmokeyLoot.AddonVersions[sender] = version
 					debugprintf("[%s] %s", sender, message)
 
 				elseif message == "GET_ML" then
@@ -1069,7 +791,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 				if sender == SmokeyLoot.GetLootMasterName() then
 					if string.find(message, "tmogIgnored", 1, true) then
 						debugprintf("[%s] %s", sender, message)
-						SmokeyItem.tmogIgnored = string.sub(message, -1, -1) == "1" and true or false
+						SmokeyLoot.Item.tmogIgnored = string.sub(message, -1, -1) == "1" and true or false
 						SmokeyLoot.GetWinner()
 				
 					elseif string.find(message, "^EndRoll") then
@@ -1079,8 +801,8 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 							SmokeyLoot.PlayRollResultSound()
 						end
 						SmokeyLootPopupFrame:Hide()
-						SmokeyItem:Reset()
-						SmokeyLoot.UpdateRollers()
+						SmokeyLoot.Item:Reset()
+						SmokeyLoot.ResetRollers()
 
 					-- raid update
 					elseif string.find(message, "R_start", 1, true) then
@@ -1117,7 +839,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 
 		elseif channel == "GUILD" and sender ~= UnitName("player") then
 			-- DB sync stuff here
-			if message == "GET_DB_LATEST" and SmokeyLoot.IsOfficer() then
+			if message == "GET_DB_LATEST" and IsOfficer() then
 				debugprintf("[%s] %s DBSyncInProgress: %s", sender, message, tostring(SmokeyLoot.DBSyncInProgress))
                 if not SmokeyLoot.DBSyncInProgress then
                     local date = SMOKEYLOOT.DATABASE.date
@@ -1128,7 +850,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
                 end
 				return
 			end
-			if string.find(message, "^VDB_%d+") and SmokeyLoot.IsOfficer(sender) then
+			if string.find(message, "^VDB_%d+") and IsOfficer(sender) then
 				debugprintf("[%s] %s", sender, message)
 				local _, _, date = string.find(message, "^VDB_(%d+)")
 				local remote = SmokeyLoot.GetRemoteVersion()
@@ -1145,7 +867,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
                 end
                 return
             end
-			if string.find(message, "^start;%d+;%d+") and SmokeyLoot.IsOfficer(sender) then
+			if string.find(message, "^start;%d+;%d+") and IsOfficer(sender) then
                 SmokeyLootDialogFrame:Hide()
                 if SmokeyLootEditEntryFrame.tab == "DATABASE" then
                     SmokeyLootEditEntryFrame:Hide()
@@ -1162,7 +884,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 					SmokeyLoot.IncomingDB.date = tonumber(date)
 
 					SmokeyLoot.PullingFrom = sender
-					DelayFrame.dbElapsed = 0
+					SmokeyLootDelayFrame.dbElapsed = 0
 
 					SmokeyLootFinishRaidButton:Disable()
 					SmokeyLootFrameProgressBar:Show()
@@ -1174,14 +896,14 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 					printf("Updating database, provided by "..SmokeyLoot.PullingFrom..", please, stay online until it's done.")
 				end
 
-			elseif string.find(message, "^end;%d+") and SmokeyLoot.IsOfficer(sender) then
+			elseif string.find(message, "^end;%d+") and IsOfficer(sender) then
 				debugprintf("[%s] %s", sender, message)
 				SmokeyLoot.DBSyncInProgress = false
 
 				if SmokeyLoot.PullingFrom and SmokeyLoot.PullingFrom == sender then
 					SmokeyLoot.PullingFrom = nil
 					SmokeyLoot.InitiatedDBSync = false
-					DelayFrame.dbElapsed = nil
+					SmokeyLootDelayFrame.dbElapsed = nil
 
 					SmokeyLootFrameProgressBar:Hide()
 					SmokeyLootPullButton:Show()
@@ -1208,7 +930,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 					SmokeyLoot.UpdateFrame()
 				end
 
-			elseif string.find(message, "(%d+)=(%d+)=") and SmokeyLoot.IsOfficer(sender) then
+			elseif string.find(message, "(%d+)=(%d+)=") and IsOfficer(sender) then
 				SmokeyLoot.DBSyncInProgress = true
 
 				if SmokeyLoot.PullingFrom and SmokeyLoot.PullingFrom == sender then
@@ -1216,7 +938,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 					itemID = tonumber(itemID)
 
 					if itemID then
-						DelayFrame.dbElapsed = 0
+						SmokeyLootDelayFrame.dbElapsed = 0
 						message = string.gsub(message, "%d+=%d+=", "")
 
 						for char, bonus in string.gfind(message, "(%a+);(%d+);") do
@@ -1276,7 +998,7 @@ function SmokeyLoot.Autocomplete()
 	-- end
 end
 
-function SmokeyLoot.UpdateFrame()
+function SmokeyLoot.UpdateFrame(scrolling)
 	SmokeyLoot.EnableRaidControls()
 	arraywipe(SmokeyLoot.SearchResult)
 
@@ -1407,7 +1129,7 @@ function SmokeyLoot.UpdateFrame()
 	SmokeyLootFrameDBDate:SetText(date("Database version: %d/%m/%y %H:%M:%S", SMOKEYLOOT.DATABASE.date))
 
 	-- check version only when we are not scrolling
-	if type(arg1) ~= "number" then
+	if not scrolling then
 		if SMOKEYLOOT.DATABASE.date >= SmokeyLoot.GetRemoteVersion() then
 			SmokeyLootFrameStatus:SetText("Latest")
 			SmokeyLootFrameStatus:SetTextColor(GREEN_FONT_COLOR.r, GREEN_FONT_COLOR.g, GREEN_FONT_COLOR.b)
@@ -1420,26 +1142,6 @@ function SmokeyLoot.UpdateFrame()
 	end
 end
 
-function SmokeyLoot.GetColoredGuildMemberName(member)
-	if not member then return "" end
-	local gInfo = SMOKEYLOOT.GUILD[member]
-	if gInfo and gInfo.class then
-		return SmokeyLoot.ClassColors[gInfo.class]..member.."|r"
-	end
-	return RED_FONT_COLOR_CODE..member.."|r"
-end
-
-function SmokeyLoot.GetColoredItemName(itemID)
-    if not tonumber(itemID) then return "" end
-    local result = ""
-    local itemName, itemLink, itemQuality, itemLevel, itemType, itemSubType, itemCount, itemEquipLoc, itemTexture = GetItemInfo(itemID)
-    if itemName then
-        local r, g, b, color = GetItemQualityColor(itemQuality)
-        result = color..itemName.."|r"
-    end
-    return result
-end
-
 function SmokeyLoot.Entry_OnLoad(self)
 	local name = self:GetName()
 	self.Icon = _G[name.."Icon"]
@@ -1448,8 +1150,6 @@ function SmokeyLoot.Entry_OnLoad(self)
 	self.Column2 = _G[name.."Column2"]
 	self.Column3 = _G[name.."Column3"]
 end
-
-local EntryTooltip = CreateFrame("GameTooltip", "SmokeyLootEntryTooltip", UIParent, "GameTooltipTemplate")
 
 function SmokeyLoot.Entry_OnEnter(self)
 	self:SetBackdropColor(1, 1, 1, 0.5)
@@ -1460,21 +1160,21 @@ function SmokeyLoot.Entry_OnEnter(self)
 	local itemID = data.itemID
 
 	GameTooltip:SetOwner(self, "ANCHOR_NONE")
-	EntryTooltip:SetOwner(self, "ANCHOR_NONE")
+	SmokeyLootEntryTooltip:SetOwner(self, "ANCHOR_NONE")
 
 	if SmokeyLoot.CurrentTab == "HR" then
 		if itemID > 0 then
 			GameTooltip:SetHyperlink("item:"..itemID)
 		end
 
-		EntryTooltip:SetText("Hard reserve queue:")
+		SmokeyLootEntryTooltip:SetText("Hard reserve queue:")
 		for i, players in ipairs(data) do
 			local names = ""
 			for j, member in ipairs(players) do
 				names = names..SmokeyLoot.GetColoredGuildMemberName(member)
 				if players[j + 1] then names = names..", " end
 			end
-			EntryTooltip:AddLine(i..". "..names)
+			SmokeyLootEntryTooltip:AddLine(i..". "..names)
 		end
 
 	elseif SmokeyLoot.CurrentTab == "RAID" then
@@ -1504,21 +1204,21 @@ function SmokeyLoot.Entry_OnEnter(self)
 			end
 		end
 
-		EntryTooltip:AddLine(char)
-		EntryTooltip:AddLine("ItemID: "..itemID)
+		SmokeyLootEntryTooltip:AddLine(char)
+		SmokeyLootEntryTooltip:AddLine("ItemID: "..itemID)
         if bit.band(SMOKEYLOOT.RAID.flags, SmokeyLoot.RAID_FLAG_PLUS_ONE) ~= 0 then
-            EntryTooltip:AddLine("Pluses: "..data.pluses)
+            SmokeyLootEntryTooltip:AddLine("Pluses: "..data.pluses)
         else
-            EntryTooltip:AddLine("Pluses: "..NOT_APPLICABLE)
+            SmokeyLootEntryTooltip:AddLine("Pluses: "..NOT_APPLICABLE)
         end
 		if data.gotHR then
-			EntryTooltip:AddLine("Got HR: "..table.concat(data.gotHR, ", "))
+			SmokeyLootEntryTooltip:AddLine("Got HR: "..table.concat(data.gotHR, ", "))
 		end
 	
 	elseif SmokeyLoot.CurrentTab == "DATABASE" then
 		if itemID > 0 then
 			GameTooltip:SetHyperlink("item:"..itemID)
-			EntryTooltip:AddLine("ItemID: "..itemID)
+			SmokeyLootEntryTooltip:AddLine("ItemID: "..itemID)
 			local itemName, itemLink, itemQuality, itemLevel, itemType, itemSubType, itemCount, itemEquipLoc, itemTexture = GetItemInfo(itemID)
 			self.Text:SetText(itemName or "???")
 			self.Icon:SetTexture(itemTexture or "Interface\\Icons\\INV_Misc_QuestionMark")
@@ -1528,30 +1228,30 @@ function SmokeyLoot.Entry_OnEnter(self)
 		end
 	end
 
-	EntryTooltip:SetPoint("BOTTOMRIGHT", self, "TOPLEFT", -14, 0)
-	GameTooltip:SetPoint("TOPRIGHT", EntryTooltip, "BOTTOMRIGHT", 0, 0)
+	SmokeyLootEntryTooltip:SetPoint("BOTTOMRIGHT", self, "TOPLEFT", -14, 0)
+	GameTooltip:SetPoint("TOPRIGHT", SmokeyLootEntryTooltip, "BOTTOMRIGHT", 0, 0)
 	GameTooltip:Show()
-	EntryTooltip:Show()
+	SmokeyLootEntryTooltip:Show()
 
 	local top = GameTooltip:GetTop()
-	local bottom = EntryTooltip:GetBottom()
+	local bottom = SmokeyLootEntryTooltip:GetBottom()
 
 	if (top and bottom) and (top > bottom) then
-		EntryTooltip:ClearAllPoints()
+		SmokeyLootEntryTooltip:ClearAllPoints()
 		GameTooltip:ClearAllPoints()
 		GameTooltip:SetPoint("TOPRIGHT", self, "BOTTOMLEFT", -14, 0)
-		EntryTooltip:SetPoint("BOTTOMRIGHT", GameTooltip, "TOPRIGHT", 0, 0)
+		SmokeyLootEntryTooltip:SetPoint("BOTTOMRIGHT", GameTooltip, "TOPRIGHT", 0, 0)
 	end
 end
 
 function SmokeyLoot.Entry_OnLeave(self)
 	self:SetBackdropColor(1, 1, 1, 0.2)
 	GameTooltip:Hide()
-	EntryTooltip:Hide()
+	SmokeyLootEntryTooltip:Hide()
 end
 
 function SmokeyLoot.Entry_OnClick(self)
-    local dialog = StaticPopup_FindVisible("SMOKEYLOOT_IMPORT_CANCEL") or SmokeyLootDialogFrame:IsVisible()
+    local dialog = StaticPopup_FindVisible("SMOKEYLOOT_IMPORT_CONFIRM") or SmokeyLootDialogFrame:IsVisible()
 
 	if IsShiftKeyDown() then
 		local data = self.data
@@ -1591,13 +1291,6 @@ function SmokeyLoot.ChatInsertItemLink(itemID)
 	end
 end
 
-function SmokeyLoot.GetBonus(itemID, char)
-	for k, v in ipairs(SMOKEYLOOT.DATABASE) do
-		if v.itemID == tonumber(itemID) and v.char == char then return v.bonus or 0 end
-	end
-	return nil
-end
-
 local __ChatFrame_OnHyperlinkShow = ChatFrame_OnHyperlinkShow
 ChatFrame_OnHyperlinkShow = function(link, text, button)
 	if not (IsShiftKeyDown() and SmokeyLootEditEntryFrame:IsShown()) then
@@ -1632,17 +1325,17 @@ ChatFrame_OnHyperlinkShow = function(link, text, button)
 end
 
 function SmokeyLoot.Roll(choise)
-	if not SmokeyItem.id then
+	if not SmokeyLoot.Item.id then
 		SmokeyLootPopupFrame:Hide()
 		return
 	end
 
-	SmokeyItem.choise = choise
+	SmokeyLoot.Item.choise = choise
 
 	local max
 	if choise == "HR" then
 		for k, v in ipairs(SMOKEYLOOT.DATABASE) do
-			if v.itemID == SmokeyItem.id and v.char == UnitName("player") and v.bonus > 100 then
+			if v.itemID == SmokeyLoot.Item.id and v.char == UnitName("player") and v.bonus > 100 then
 				max = v.bonus
 				break
 			end
@@ -1689,16 +1382,15 @@ local function ApplyBongoAltRule(rollType)
 	-- end
 end
 
-local ranks = {}
 
 local function ApplyRankPrioRule(rollType)
-	if not tonumber(SmokeyItem.id) then
+	if not tonumber(SmokeyLoot.Item.id) then
 		return
 	end
 
-	local itemName, itemLink, itemQuality, itemLevel, itemType, itemSubType, itemCount, itemEquipLoc, itemTexture = GetItemInfo(SmokeyItem.id)
+	local itemName, itemLink, itemQuality, itemLevel, itemType, itemSubType, itemCount, itemEquipLoc, itemTexture = GetItemInfo(SmokeyLoot.Item.id)
 
-	if itemType ~= L["Recipe"] and not SmokeyLoot.RankPrioItems[SmokeyItem.id] then
+	if itemType ~= L["Recipe"] and not SmokeyLoot.RankPrioItems[SmokeyLoot.Item.id] then
 		return
 	end
 
@@ -1707,7 +1399,7 @@ local function ApplyRankPrioRule(rollType)
 	end
 
 	-- ranks go in reverse, lower number - higher rank
-	arraywipe(ranks)
+	arraywipe(Ranks)
 
 	for name in pairs(Rolls[rollType]) do
 		local rank = tonumber(SMOKEYLOOT.GUILD[name].rankIndex)
@@ -1717,11 +1409,11 @@ local function ApplyRankPrioRule(rollType)
 			elseif rank == SmokeyLoot.OfficerRanks["Dank Sparrow"] or rank == SmokeyLoot.OfficerRanks["Lieutenant Kush"] then
 				rank = SmokeyLoot.BongRank
 			end
-			table.insert(ranks, rank)
+			table.insert(Ranks, rank)
 		end
 	end
 
-	local highestRank = min(unpack(ranks))
+	local highestRank = min(unpack(Ranks))
 
 	for name, roll in pairs(Rolls[rollType]) do
 		if SMOKEYLOOT.GUILD[name] and tonumber(SMOKEYLOOT.GUILD[name].rankIndex) > highestRank then
@@ -1734,72 +1426,70 @@ local function ApplyRankPrioRule(rollType)
 end
 
 function SmokeyLoot.GetWinner()
-	SmokeyItem.winner = nil
-	SmokeyItem.winRoll = 0
-	SmokeyItem.winType = nil
-	SmokeyItem.tmogWinner = nil
-	SmokeyItem.tmogWinRoll = 0
+	SmokeyLoot.Item.winner = nil
+	SmokeyLoot.Item.winRoll = 0
+	SmokeyLoot.Item.winType = nil
+	SmokeyLoot.Item.tmogWinner = nil
+	SmokeyLoot.Item.tmogWinRoll = 0
 
 	if next(Rolls.HR) then
 		for k, v in pairs(Rolls.HR) do
-			if v > SmokeyItem.winRoll then
-				SmokeyItem.winRoll = v
-				SmokeyItem.winner = k
-				SmokeyItem.winType = "HR"
+			if v > SmokeyLoot.Item.winRoll then
+				SmokeyLoot.Item.winRoll = v
+				SmokeyLoot.Item.winner = k
+				SmokeyLoot.Item.winType = "HR"
 			end
 		end
 	elseif next(Rolls.SR) then
 		for k, v in pairs(Rolls.SR) do
-			if v > SmokeyItem.winRoll then
-				SmokeyItem.winRoll = v
-				SmokeyItem.winner = k
-				SmokeyItem.winType = "SR"
+			if v > SmokeyLoot.Item.winRoll then
+				SmokeyLoot.Item.winRoll = v
+				SmokeyLoot.Item.winner = k
+				SmokeyLoot.Item.winType = "SR"
 			end
 		end
 	elseif next(Rolls.MS) then
 		ApplyBongoAltRule("MS")
 		ApplyRankPrioRule("MS")
 		for k, v in pairs(Rolls.MS) do
-			if v > SmokeyItem.winRoll then
-				SmokeyItem.winRoll = v
-				SmokeyItem.winner = k
-				SmokeyItem.winType = "MS"
+			if v > SmokeyLoot.Item.winRoll then
+				SmokeyLoot.Item.winRoll = v
+				SmokeyLoot.Item.winner = k
+				SmokeyLoot.Item.winType = "MS"
 			end
 		end
 	elseif next(Rolls.OS) then
 		ApplyBongoAltRule("OS")
 		ApplyRankPrioRule("OS")
 		for k, v in pairs(Rolls.OS) do
-			if v > SmokeyItem.winRoll then
-				SmokeyItem.winRoll = v
-				SmokeyItem.winner = k
-				SmokeyItem.winType = "OS"
+			if v > SmokeyLoot.Item.winRoll then
+				SmokeyLoot.Item.winRoll = v
+				SmokeyLoot.Item.winner = k
+				SmokeyLoot.Item.winType = "OS"
 			end
 		end
 	elseif next(Rolls.TMOG) then
 		ApplyBongoAltRule("TMOG")
 		for k, v in pairs(Rolls.TMOG) do
-			if v > SmokeyItem.winRoll then
-				SmokeyItem.winRoll = v
-				SmokeyItem.winner = k
-				SmokeyItem.winType = "TMOG"
+			if v > SmokeyLoot.Item.winRoll then
+				SmokeyLoot.Item.winRoll = v
+				SmokeyLoot.Item.winner = k
+				SmokeyLoot.Item.winType = "TMOG"
 			end
 		end
 	end
 
-	if SmokeyItem.winner and next(Rolls.TMOG) and not SmokeyItem.tmogIgnored then
+	if SmokeyLoot.Item.winner and next(Rolls.TMOG) and not SmokeyLoot.Item.tmogIgnored then
 		for k, v in pairs(Rolls.TMOG) do
-			if v > SmokeyItem.tmogWinRoll and k ~= SmokeyItem.winner then
-				SmokeyItem.tmogWinRoll = v
-				SmokeyItem.tmogWinner = k
+			if v > SmokeyLoot.Item.tmogWinRoll and k ~= SmokeyLoot.Item.winner then
+				SmokeyLoot.Item.tmogWinRoll = v
+				SmokeyLoot.Item.tmogWinner = k
 			end
 		end
 	end
-	debugprint("winner:", SmokeyItem.winner, "tmogWinner:", SmokeyItem.tmogWinner)
+	debugprint("winner:", SmokeyLoot.Item.winner, "tmogWinner:", SmokeyLoot.Item.tmogWinner)
 end
 
-local Candidates = {}
-local SRCandidates = {}
 
 function SmokeyLoot.StartOrEndRoll(slot)
 	if not slot then return end
@@ -1811,14 +1501,14 @@ function SmokeyLoot.StartOrEndRoll(slot)
 
 	local itemTexture, itemName, itemCount, itemQuality = GetLootSlotInfo(slot)
 
-	if not SmokeyItem.id and SmokeyLoot.CurrentLootSource then
+	if not SmokeyLoot.Item.id and SmokeyLoot.CurrentLootSource then
 		-- Start Roll
-		SmokeyItem.id = itemID
-		SmokeyItem.slot = slot
-		SmokeyItem.link = link
-		SmokeyItem.lowestPlus = 420
-		SmokeyItem.lowestHR = 420
-		SmokeyItem.lootSource = SmokeyLoot.CurrentLootSource
+		SmokeyLoot.Item.id = itemID
+		SmokeyLoot.Item.slot = slot
+		SmokeyLoot.Item.link = link
+		SmokeyLoot.Item.lowestPlus = 420
+		SmokeyLoot.Item.lowestHR = 420
+		SmokeyLoot.Item.lootSource = SmokeyLoot.CurrentLootSource
 		
 		listwipe(Rolls)
 		arraywipe(SRCandidates)
@@ -1845,42 +1535,39 @@ function SmokeyLoot.StartOrEndRoll(slot)
 			end
 		end
 
-		SmokeyItem.candidates = table.concat(Candidates, ",")
+		SmokeyLoot.Item.candidates = table.concat(Candidates, ",")
 		if table.getn(SRCandidates) > 0 then
 			SendChatMessage("Starting roll on "..link.." (SR by "..table.concat(SRCandidates, ", ")..")", IsRaidOfficer() and "RAID_WARNING" or "RAID")
 		else
 			SendChatMessage("Starting roll on "..link, IsRaidOfficer() and "RAID_WARNING" or "RAID")
 		end
         local _, _, itemString = string.find(link, "(item:%d+:%d+:%d+:%d+)")
-		local msg = string.format("StartRoll:%s;%d;%s", itemString, itemCount, SmokeyItem.candidates)
-		if string.len(msg) > SmokeyLoot.AddonMessageMaxLength then
-            printf("Too many SRs, message is %d characters long, are you dizzy?", string.len(msg))
-		end
+		local msg = string.format("StartRoll:%s;%d;", itemString, itemCount)
         SendAddonMessage(SmokeyLoot.AddonName, msg, "RAID")
-		LootSourceFrame:Show()
+		SmokeyLootLootSourceFrame:Show()
 
 	else
 		-- End Roll
-		if not SmokeyItem.winner and not SmokeyItem.tmogWinner then
+		if not SmokeyLoot.Item.winner and not SmokeyLoot.Item.tmogWinner then
 			SmokeyLoot.CancelRoll()
 			return
 		end
 
-		if itemID == SmokeyItem.id then
+		if itemID == SmokeyLoot.Item.id then
 			if GetNumRaidMembers() > 0 then
 				local name
-				SmokeyItem.tmogIgnored = SmokeyLootMLFrameIgnoreTmog:GetChecked() and true or false
-				if SmokeyItem.tmogWinner and not SmokeyItem.tmogIgnored then
-					name = SmokeyItem.tmogWinner
+				SmokeyLoot.Item.tmogIgnored = SmokeyLootMLFrameIgnoreTmog:GetChecked() and true or false
+				if SmokeyLoot.Item.tmogWinner and not SmokeyLoot.Item.tmogIgnored then
+					name = SmokeyLoot.Item.tmogWinner
 				else
-					name = SmokeyItem.winner
+					name = SmokeyLoot.Item.winner
 				end
 				for i = 1, 40 do
 					if name == GetMasterLootCandidate(i) then
 						-- if SmokeyItem.lootSource ~= "chest" then
-							SmokeyItem.givenTo = name
+							SmokeyLoot.Item.givenTo = name
 							-- SmokeyItem.recieved = nil
-							GiveMasterLoot(SmokeyItem.slot, i)
+							GiveMasterLoot(SmokeyLoot.Item.slot, i)
 						-- else
 						-- 	SmokeyLoot.OnEvent("LOOT_SLOT_CLEARED", SmokeyItem.slot)
 						-- end
@@ -1888,7 +1575,7 @@ function SmokeyLoot.StartOrEndRoll(slot)
 					end
 				end
 			end
-			if not SmokeyItem.givenTo then
+			if not SmokeyLoot.Item.givenTo then
 				printf("Roll cancelled - winner was not found in candidates list.")
 				SmokeyLoot.CancelRoll()
 			end
@@ -1904,10 +1591,10 @@ function SmokeyLoot.CancelRoll(success)
 	if IsMasterLooter() then
 		SendAddonMessage(SmokeyLoot.AddonName, "EndRoll"..(not success and "1" or "0"), "RAID")
 	end
-	SmokeyItem:Reset()
+	SmokeyLoot.Item:Reset()
 	SmokeyLoot.UpdateMLFrame()
-	SmokeyLoot.UpdateRollers()
-	LootSourceFrame:Hide()
+	SmokeyLoot.ResetRollers()
+	SmokeyLootLootSourceFrame:Hide()
 	debugprint("CancelRoll", success)
 end
 
@@ -1927,7 +1614,7 @@ function SmokeyLoot.UpdateMLFrame()
 		return
 	end
 
-	for i = 1, LootButtonsMax do
+	for i = 1, MaxLootButtons do
 		_G["SmokeyLootMLFrameLoot"..i]:Hide()
 	end
 
@@ -1944,7 +1631,7 @@ function SmokeyLoot.UpdateMLFrame()
 					button = CreateFrame("Button", "SmokeyLootMLFrameLoot"..buttonIndex, SmokeyLootMLFrame, "SmokeyLootButtonTemplate")
 					button:SetPoint("TOPLEFT", "SmokeyLootMLFrameLoot"..(buttonIndex-1), "BOTTOMLEFT", 0, -5)
 					button:SetID(buttonIndex)
-					LootButtonsMax = buttonIndex
+					MaxLootButtons = buttonIndex
 				end
 				local icon = _G["SmokeyLootMLFrameLoot"..buttonIndex.."Icon"]
 				local name = _G["SmokeyLootMLFrameLoot"..buttonIndex.."Text"]
@@ -1971,13 +1658,13 @@ function SmokeyLoot.UpdateMLFrame()
 					srText:Hide()
 				end
 				
-				if SmokeyItem.id then
-					if SmokeyItem.id == id and SmokeyItem.lootSource == SmokeyLoot.CurrentLootSource then
-						SmokeyItem.slot = i
-						if SmokeyItem.winner then
-							local text = SmokeyItem.winner.." ("..SmokeyItem.winType..")"
-							if SmokeyItem.tmogWinner and not SmokeyLootMLFrameIgnoreTmog:GetChecked() then
-								text = SmokeyItem.tmogWinner.." (TMOG)->"..text
+				if SmokeyLoot.Item.id then
+					if SmokeyLoot.Item.id == id and SmokeyLoot.Item.lootSource == SmokeyLoot.CurrentLootSource then
+						SmokeyLoot.Item.slot = i
+						if SmokeyLoot.Item.winner then
+							local text = SmokeyLoot.Item.winner.." ("..SmokeyLoot.Item.winType..")"
+							if SmokeyLoot.Item.tmogWinner and not SmokeyLootMLFrameIgnoreTmog:GetChecked() then
+								text = SmokeyLoot.Item.tmogWinner.." (TMOG)->"..text
 							end
 							winnerText:SetText(text)
 						end
@@ -2004,19 +1691,13 @@ function SmokeyLoot.UpdateMLFrame()
 	SmokeyLootMLFrame:SetHeight(floor(15 + (buttonIndex - 1) * (SmokeyLootMLFrameLoot1:GetHeight() + 5)))
 end
 
-function SmokeyLoot.UpdateRollers()
-	if not SmokeyItem.id then
+function SmokeyLoot.ResetRollers()
+	if not SmokeyLoot.Item.id then
 		listwipe(SmokeyLoot.AlreadyRolled)
-		for i = 1, 40 do
-			local name, rank, subgroup, level, class, fileName, zone, online, isDead = GetRaidRosterInfo(i)
-			if name and online then
-				SmokeyLoot.AlreadyRolled[name] = false
-			end
-		end
 	end
 end
 
-StaticPopupDialogs["SMOKEYLOOT_IMPORT_CANCEL"] = {
+StaticPopupDialogs["SMOKEYLOOT_IMPORT_CONFIRM"] = {
 	text = "Are you sure you want to import this SR data?\nCurrent: %s\nNew: %s",
 	button1 = ACCEPT,
 	button2 = CANCEL,
@@ -2044,8 +1725,6 @@ StaticPopupDialogs["SMOKEYLOOT_IMPORT_CANCEL"] = {
 	whileDead = 1,
 }
 
-local roster = {}
-SmokeyLoot.BackupRAID = {}
 function SmokeyLoot.Import()
     local text = strtrim(SmokeyImportText:GetText())
 
@@ -2091,8 +1770,8 @@ function SmokeyLoot.Import()
         bossesLeft = tsize(SmokeyLoot.Raids[newInstance]) or 0
     end
 
-    listwipe(roster)
-    for i = 1, GetNumRaidMembers() do roster[GetRaidRosterInfo(i)] = true end
+    listwipe(Roster)
+    for i = 1, GetNumRaidMembers() do Roster[GetRaidRosterInfo(i)] = true end
 
 	for itemID, char in string.gfind(text, "(%d+),(%a+)") do
 		itemID = tonumber(itemID)
@@ -2109,12 +1788,12 @@ function SmokeyLoot.Import()
 			SMOKEYLOOT.RAID[index].bonus = bonus
 		else
             -- disable if player is not in the raid
-			table.insert(SMOKEYLOOT.RAID, { char = char, itemID = itemID, bonus = bonus, pluses = 0, enabled = roster[char] ~= nil })
+			table.insert(SMOKEYLOOT.RAID, { char = char, itemID = itemID, bonus = bonus, pluses = 0, enabled = Roster[char] ~= nil })
 		end
 	end
 
 	-- add raid members without SR
-	for name in pairs(roster) do
+	for name in pairs(Roster) do
 		if not find(SMOKEYLOOT.RAID, name) then
 			table.insert(SMOKEYLOOT.RAID, { char = name, itemID = 0, bonus = 0, pluses = 0, enabled = true })
 		end
@@ -2128,7 +1807,7 @@ function SmokeyLoot.Import()
     SmokeyLootImportFrame:Hide()
     SmokeyLoot.UpdateFrame()
     if prevInstance and prevInstance ~= newInstance --[[and SmokeyLoot.BonusRaids[prevInstance] ]] then
-        StaticPopup_Show("SMOKEYLOOT_IMPORT_CANCEL", prevInstance or UNKNOWN, newInstance or UNKNOWN)
+        StaticPopup_Show("SMOKEYLOOT_IMPORT_CONFIRM", prevInstance or UNKNOWN, newInstance or UNKNOWN)
     else
         SmokeyLoot.PushRaid()
         SmokeyLoot.RegisterTargetEvents()
@@ -2154,7 +1833,7 @@ function SmokeyLoot.SwitchTab(switchTo)
 		SmokeyLootClearButton:Hide()
 		SmokeyLootAddButton:Show()
 
-		if SmokeyLoot.IsOfficer() and table.getn(SMOKEYLOOT.RAID) == 0 then
+		if IsOfficer() and table.getn(SMOKEYLOOT.RAID) == 0 then
 			SmokeyLootAddButton:Enable()
 		else
 			SmokeyLootAddButton:Disable()
@@ -2369,7 +2048,7 @@ function SmokeyLoot.PullDB()
 		SendAddonMessage(SmokeyLoot.AddonName, "GET_DB_LATEST", "GUILD")
 	end
 
-	QueueFunction(3, function()
+	SmokeyLootDelayFrame.QueueFunction(3, function()
 		if SMOKEYLOOT.DATABASE.date < SmokeyLoot.GetRemoteVersion() and not SmokeyLoot.PullingFrom then
             if not SmokeyLoot.GotResponse then
                 printf("Looks like there is no one online who can share the latest database. :(")
@@ -2382,7 +2061,7 @@ function SmokeyLoot.PullDB()
 end
 
 function SmokeyLoot.PushDB()
-	if not SmokeyLoot.IsOfficer() or SmokeyLoot.Pushing or SmokeyLoot.PullingFrom or SmokeyLoot.DBSyncInProgress or SMOKEYLOOT.DATABASE.date < SmokeyLoot.GetRemoteVersion() then
+	if not IsOfficer() or SmokeyLoot.Pushing or SmokeyLoot.PullingFrom or SmokeyLoot.DBSyncInProgress or SMOKEYLOOT.DATABASE.date < SmokeyLoot.GetRemoteVersion() then
 		return
 	end
 
@@ -2431,17 +2110,16 @@ function SmokeyLoot.PushDB()
 	end)
 end
 
-local messages = {}
 function SmokeyLoot.PushRaid()
 	if not IsMasterLooter() then return end
 
     SmokeyLootDialogFrame:Hide()
 
-	arraywipe(messages)
+	arraywipe(Messages)
 	table.sort(SMOKEYLOOT.RAID, compare)
 	for i, v in ipairs(SMOKEYLOOT.RAID) do
 		if type(v) == "table" then
-			table.insert(messages, string.format("%d;%d;%s;%d;%d;%d;%s", i, v.itemID, v.char, v.bonus, v.pluses, v.enabled and "1" or "0", v.gotHR and table.concat(v.gotHR, ",") or ""))
+			table.insert(Messages, string.format("%d;%d;%s;%d;%d;%d;%s", i, v.itemID, v.char, v.bonus, v.pluses, v.enabled and "1" or "0", v.gotHR and table.concat(v.gotHR, ",") or ""))
 		end
 	end
 
@@ -2451,11 +2129,11 @@ function SmokeyLoot.PushRaid()
 	local i = 1
 	local raidPushFrame = SmokeyLootRaidPushFrame or CreateFrame("Frame", "SmokeyLootRaidPushFrame")
 	raidPushFrame:SetScript("OnUpdate", function()
-		if messages[i] then
-			SendAddonMessage(SmokeyLoot.AddonName, messages[i], "RAID")
+		if Messages[i] then
+			SendAddonMessage(SmokeyLoot.AddonName, Messages[i], "RAID")
 		end
 		i = i + 1
-		if i > table.getn(messages) then
+		if i > table.getn(Messages) then
 			raidPushFrame:SetScript("OnUpdate", nil)
 			SendAddonMessage(SmokeyLoot.AddonName, "R_end", "RAID")
 		end
@@ -2463,7 +2141,7 @@ function SmokeyLoot.PushRaid()
 end
 
 function SmokeyLoot.CheckDBSanity()
-	if not SmokeyLoot.IsOfficer() then
+	if not IsOfficer() then
 		return
 	end
 
@@ -2506,7 +2184,7 @@ function SmokeyLoot.GetRemoteVersion()
 end
 
 function SmokeyLoot.SetRemoteVersion()
-	if not SmokeyLoot.IsOfficer() then return 	end
+	if not IsOfficer() then return 	end
 
 	GuildRoster()
 	SMOKEYLOOT.DATABASE.date = time()
@@ -2517,16 +2195,6 @@ function SmokeyLoot.SetRemoteVersion()
 	SetGuildInfoText(guildInfo)
 
     printf("New date has been set: %s", date("%d/%m/%y %H:%M:%S", SMOKEYLOOT.DATABASE.date))
-end
-
-function SmokeyLoot.GetLootMasterName()
-	local method, partyIndex, raidIndex = GetLootMethod()
-	if method ~= "master" then return nil, false end
-	if partyIndex == 0 then return UnitName("player"), true end
-	if partyIndex then return UnitName("party"..partyIndex), true end
-	if raidIndex then return UnitName("raid"..raidIndex), true end
-	if SmokeyLoot.Master then return SmokeyLoot.Master, true end
-	return nil, true
 end
 
 function SmokeyLoot.UpdateHR()
@@ -2559,7 +2227,7 @@ function SmokeyLoot.UpdateHR()
 end
 
 function SmokeyLoot.ToggleEditEntryFrame(id, add)
-    local isOfficer = SmokeyLoot.IsOfficer()
+    local isOfficer = IsOfficer()
     local isMaster = IsMasterLooter()
 
 	if SmokeyLootEditEntryFrame:IsShown() or not (isOfficer or isMaster) then
@@ -2628,7 +2296,7 @@ function SmokeyLoot.EditEntryFrame_OnHide()
 end
 
 function SmokeyLoot.EditEntryFrameAcceptButton_OnClick()
-	local isOfficer = SmokeyLoot.IsOfficer()
+	local isOfficer = IsOfficer()
 	local isMaster = IsMasterLooter()
 	if SMOKEYLOOT.DATABASE.date < SmokeyLoot.GetRemoteVersion() then
 		if isOfficer or isMaster then printf("You need to get latest database first.") end
@@ -2714,7 +2382,7 @@ function SmokeyLoot.EditEntryFrameAcceptButton_OnClick()
 end
 
 function SmokeyLoot.EditEntryFrameDeleteButton_OnClick()
-	if SmokeyLoot.CurrentTab == "DATABASE" and SmokeyLoot.IsOfficer() then
+	if SmokeyLoot.CurrentTab == "DATABASE" and IsOfficer() then
 		if SmokeyLoot.DBSyncInProgress then return end
 		if SMOKEYLOOT.DATABASE.date < SmokeyLoot.GetRemoteVersion() then
 			printf("You need to get latest database first.")
@@ -2758,7 +2426,7 @@ function SmokeyLoot.AddButton_OnClick()
 end
 
 function SmokeyLoot.EnableRaidControls()
-    local dialog = StaticPopup_FindVisible("SMOKEYLOOT_IMPORT_CANCEL") or SmokeyLootDialogFrame:IsVisible() or SmokeyLootEditEntryFrame:IsVisible()
+    local dialog = StaticPopup_FindVisible("SMOKEYLOOT_IMPORT_CONFIRM") or SmokeyLootDialogFrame:IsVisible() or SmokeyLootEditEntryFrame:IsVisible()
     SmokeyLootAddButton:Disable()
     SmokeyLootClearButton:Disable()
     SmokeyLootFinishRaidButton:Disable()
@@ -2777,7 +2445,7 @@ function SmokeyLoot.EnableRaidControls()
             end
         end
 	elseif SmokeyLoot.CurrentTab == "DATABASE" then
-        if SmokeyLoot.IsOfficer() then
+        if IsOfficer() then
             SmokeyLootAddButton:Enable()
         end
 	end
@@ -2790,7 +2458,6 @@ function SmokeyLoot.ClearButton_OnClick()
 	SmokeyLoot.UpdateFrame()
 end
 
-local LootLinks = {}
 
 function SmokeyLoot.AnnounceLoot()
 	arraywipe(LootLinks)
@@ -2832,8 +2499,7 @@ function SmokeyLoot.AnnounceLoot()
 	end
 end
 
-SLASH_SMOKEYLOOT1 = "/smokeyloot"
-SLASH_SMOKEYLOOT2 = "/sloot"
+
 
 SlashCmdList.SMOKEYLOOT = function(cmd)
 	cmd = string.lower(cmd)
@@ -2843,40 +2509,42 @@ SlashCmdList.SMOKEYLOOT = function(cmd)
 			return
 		end
 
-		listwipe(SmokeyAddonVersions)
+		listwipe(SmokeyLoot.AddonVersions)
 
 		for i = 1, GetNumRaidMembers() do
-			SmokeyAddonVersions[GetRaidRosterInfo(i)] = -1
+			SmokeyLoot.AddonVersions[GetRaidRosterInfo(i)] = -1
 		end
 
 		printf("Starting addon version check.")
 
 		SendAddonMessage(SmokeyLoot.AddonName, "REPORT_ADDON_VERSION", "RAID")
 
-		QueueFunction(3, function()
+		SmokeyLootDelayFrame.QueueFunction(3, function()
 			local outdated = ""
 			local noAddon = ""
 			local same = ""
 			local higher = ""
-			local myVersion = tonumber(GetAddOnMetadata(SmokeyLoot.AddonName, "Version"))
+			local myVersion = GetAddOnMetadata(SmokeyLoot.AddonName, "Version")
+            local _, _, major, patch = string.find(myVersion, "(%d+)%.(%d+)")
+            myVersion = major * 100 + patch
 
-			for k, v in pairs(SmokeyAddonVersions) do
-				if k ~= UnitName("player") then
+			for name, v in pairs(SmokeyLoot.AddonVersions) do
+				if name ~= UnitName("player") then
 					if v > myVersion then
-						higher = higher..k.."("..v.."), "
+						higher = higher..name.."("..v.."), "
 					elseif v == myVersion then
-						same = same..k..", "
+						same = same..name..", "
 					elseif v < myVersion and v ~= -1 then
-						outdated = outdated..k.."("..v.."), "
+						outdated = outdated..name.."("..v.."), "
 					elseif v == -1 then
-						noAddon = noAddon..k..", "
+						noAddon = noAddon..name..", "
 					end
 				end
 			end
-			if noAddon ~= "" then printf("Did not report: %s", noAddon) end
-			if outdated ~= "" then printf("Outdated: %s", outdated) end
-			if same ~= "" then printf("Same version: %s", same) end
-			if higher ~= "" then printf("Higher version: %s", higher) end
+			if noAddon ~= "" then printf("Did not report: %s", string.gsub(noAddon, ", $", "", 1)) end
+			if outdated ~= "" then printf("Outdated: %s", string.gsub(outdated, ", $", "", 1)) end
+			if same ~= "" then printf("Same version: %s", string.gsub(same, ", $", "", 1)) end
+			if higher ~= "" then printf("Higher version: %s", string.gsub(higher, ", $", "", 1)) end
 		end)
 
 	elseif cmd == "debug" then
@@ -2900,9 +2568,9 @@ SlashCmdList.SMOKEYLOOT = function(cmd)
 end
 
 function SmokeyLoot.PopupFrame_OnShow()
-	if not (SmokeyItem.id and SmokeyLootConfig.sounds) then return end
+	if not (SmokeyLoot.Item.id and SmokeyLootConfig.sounds) then return end
 	local soundFile
-	if SmokeyLoot.MyHRItemIDs[SmokeyItem.id] or string.find(SmokeyItem.candidates, UnitName("player").."@", 1, true) then
+	if SmokeyLoot.MyHRItemIDs[SmokeyLoot.Item.id] or SmokeyLoot.CanRollSR(SmokeyLoot.Item.id) then
 		soundFile = SmokeyLoot.Sounds.dropped[math.random(table.getn(SmokeyLoot.Sounds.dropped))]
 	end
 	if soundFile then
@@ -2913,9 +2581,9 @@ end
 
 function SmokeyLoot.PlayRollResultSound()
 	if not SmokeyLootConfig.sounds then return end
-	local choise = SmokeyItem.choise
-	local winner = SmokeyItem.winner
-	local tmogWinner = SmokeyItem.tmogWinner
+	local choise = SmokeyLoot.Item.choise
+	local winner = SmokeyLoot.Item.winner
+	local tmogWinner = SmokeyLoot.Item.tmogWinner
 	if choise and choise ~= "PASS" and (winner or tmogWinner) then
 		local name = UnitName("player")
 		local sounds = (winner == name or tmogWinner == name) and SmokeyLoot.Sounds.won or SmokeyLoot.Sounds.lost
@@ -3002,7 +2670,7 @@ end
 function SmokeyLoot.IgnoreTmog_OnClick(self)
     if IsMasterLooter() then
         local checked = self:GetChecked() and true or false
-        SmokeyItem.tmogIgnored = checked
+        SmokeyLoot.Item.tmogIgnored = checked
         SendAddonMessage("SmokeyLoot", "tmogIgnored"..(checked and "1" or "0"), "RAID")
     end
     SmokeyLoot.GetWinner()
