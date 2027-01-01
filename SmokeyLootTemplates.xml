@@ -1,12 +1,16 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/..\FrameXML\UI.xsd">
 	<Button name="SmokeyLootEntryTemplate" hidden="true" virtual="true">
 		<Size x="450" y="16"/>
-		<Backdrop bgFile="Interface\Tooltips\UI-Tooltip-Background" tile="true">
-			<TileSize val="32"/>
-			<Color r="1" g="1" b="1" a="0.2"/>
-			<BackgroundInsets left="0" right="-0" top="0" bottom="1"/>
-		</Backdrop>
 		<Layers>
+            <Layer level="BACKGROUND">
+				<Texture name="$parentBackground" parentKey="Background">
+                    <Color r="1" g="1" b="1" a="0.3"/>
+                    <Anchors>
+						<Anchor point="TOPLEFT" x="0" y="0"/>
+						<Anchor point="BOTTOMRIGHT" x="0" y="0.5"/>
+					</Anchors>
+                </Texture>
+            </Layer>
 			<Layer level="BORDER">
 				<Texture name="$parentIcon" hidden="true">
 					<Size x="14" y="14"/>
@@ -17,7 +21,7 @@
 					</Anchors>
 					<TexCoords left="0.078125" right="0.90625" top="0.078125" bottom="0.90625"/>
 				</Texture>
-				<FontString name="$parentColumn1" inherits="GameFontNormal" justifyH="LEFT">
+				<FontString name="$parentColumn1" inherits="GameFontNormalLeft">
 					<Size x="100" y="13"/>
 					<Anchors>
 						<Anchor point="RIGHT">
@@ -25,7 +29,7 @@
 						</Anchor>
 					</Anchors>
 				</FontString>
-				<FontString name="$parentColumn2" inherits="GameFontNormalSmall" justifyH="LEFT">
+				<FontString name="$parentColumn2" inherits="GameFontNormalSmallLeft">
 					<Size x="100" y="13"/>
 					<Anchors>
 						<Anchor point="RIGHT">
@@ -51,21 +55,21 @@
 				</Anchor>
 			</Anchors>
 		</ButtonText>
-		<NormalFont inherits="GameFontNormal" justifyH="LEFT"/>
-		<HighlightFont inherits="GameFontHighlight" justifyH="LEFT"/>
-		<DisabledFont inherits="GameFontDisable" justifyH="LEFT"/>
+		<NormalFont style="GameFontNormalLeft"/>
+		<HighlightFont style="GameFontHighlightLeft"/>
+		<DisabledFont style="GameFontDisableLeft"/>
 		<Scripts>
 			<OnLoad>
-				SmokeyLoot.Entry_OnLoad(this)
+				SmokeyLoot.Entry_OnLoad(self)
 			</OnLoad>
 			<OnEnter>
-				SmokeyLoot.Entry_OnEnter(this)
+				SmokeyLoot.Entry_OnEnter(self)
 			</OnEnter>
 			<OnLeave>
-				SmokeyLoot.Entry_OnLeave(this)
+				SmokeyLoot.Entry_OnLeave(self)
 			</OnLeave>
 			<OnClick>
-				SmokeyLoot.Entry_OnClick(this)
+				SmokeyLoot.Entry_OnClick(self)
 			</OnClick>
 		</Scripts>
 	</Button>
@@ -79,24 +83,24 @@
 		</ButtonText>
 		<Scripts>
 			<OnEnter>
-                this:SetBackdropColor(1, 1, 1, 0.5)
+                self.Background:SetVertexColor(1, 1, 1, 0.5)
 			</OnEnter>
 			<OnLeave>
-                this:SetBackdropColor(1, 1, 1, 0.2)
+                self.Background:SetVertexColor(1, 1, 1, 0.2)
 			</OnLeave>
 			<OnClick>
 			</OnClick>
 		</Scripts>
     </Button>
-	<Button name="SmokeyRollButtonTemplate" inherits="UIPanelButtonTemplate2" virtual="true">
-		<Size x="64" y="28"/>
+	<Button name="SmokeyRollButtonTemplate" inherits="UIPanelButtonTemplate" virtual="true">
+		<Size x="64" y="24"/>
 		<Scripts>
 			<OnClick>
-				SmokeyLoot.Roll(this.roll)
+				SmokeyLoot.Roll(self.roll)
 			</OnClick>
 			<OnEnter>
-				GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
-				GameTooltip:SetText(this.tooltip)
+				GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+				GameTooltip:SetText(self.tooltip)
 			</OnEnter>
 			<OnLeave>
 				GameTooltip:Hide()
@@ -106,9 +110,9 @@
 	<Button name="SmokeyMenuButtonTemplate" virtual="true">
 		<Size x="64" y="16"/>
 		<ButtonText name="$parentNormalText"/>
-		<NormalFont inherits="GameFontHighlightSmall" justifyH="LEFT"/>
-		<HighlightFont inherits="GameFontHighlightSmall" justifyH="LEFT"/>
-		<DisabledFont inherits="GameFontDisableSmall" justifyH="LEFT"/>
+		<NormalFont style="GameFontHighlightSmallLeft"/>
+		<HighlightFont style="GameFontHighlightSmallLeft"/>
+		<DisabledFont style="GameFontDisableSmallLeft"/>
 		<Layers>
 			<Layer level="BACKGROUND">
 				<Texture name="$parentHighlight" file="Interface\QuestFrame\UI-QuestTitleHighlight" alphaMode="ADD" setAllPoints="true" hidden="true"/>
@@ -116,10 +120,10 @@
 		</Layers>
 		<Scripts>
 			<OnEnter>
-				_G[this:GetName().."Highlight"]:Show()
+				_G[self:GetName().."Highlight"]:Show()
 			</OnEnter>
 			<OnLeave>
-				_G[this:GetName().."Highlight"]:Hide()
+				_G[self:GetName().."Highlight"]:Hide()
 				GameTooltip:Hide()
 			</OnLeave>
 		</Scripts>
@@ -133,7 +137,7 @@
 				</Texture>
 			</Layer>
 			<Layer level="BORDER">
-				<FontString name="$parentCount" inherits="NumberFontNormal" justifyH="RIGHT" hidden="false" text="1">
+				<FontString name="$parentCount" inherits="NumberFontNormal" hidden="false" text="1">
 					<Anchors>
 						<Anchor point="BOTTOMRIGHT">
 							<Offset x="-5" y="2"/>
@@ -141,7 +145,7 @@
 					</Anchors>
 					<Shadow/>
 				</FontString>
-				<FontString name="$parentSR" inherits="GameFontNormal" justifyH="LEFT" hidden="false" text="SR">
+				<FontString name="$parentSR" inherits="GameFontNormal" hidden="false" text="SR">
 					<Anchors>
 						<Anchor point="TOPLEFT">
 							<Offset x="2" y="-2"/>
@@ -174,7 +178,7 @@
 					</Anchors>
 					<TexCoords left="0.6875" right="1" top="0" bottom="1"/>
 				</Texture>
-				<FontString name="$parentText" inherits="GameFontNormalSmall" justifyH="LEFT" text="Ashkandi, Greatsword of the Brotherhood">
+				<FontString name="$parentText" inherits="GameFontNormalSmallLeft" text="Ashkandi, Greatsword of the Brotherhood">
 					<Size x="120" y="28"/>
 					<Anchors>
 						<Anchor point="LEFT" relativePoint="RIGHT">
@@ -182,7 +186,7 @@
 						</Anchor>
 					</Anchors>
 				</FontString>
-				<FontString name="$parentWinner" inherits="GameFontNormalSmall" justifyH="LEFT" text="Somedudess (99 TMOG)->Someotherdud (100 TMOG)">
+				<FontString name="$parentWinner" inherits="GameFontNormalSmallLeft" text="Somedudess (99 TMOG)->Someotherdud (100 TMOG)">
 					<Anchors>
 						<Anchor point="BOTTOMLEFT" relativePoint="BOTTOMRIGHT">
 							<Offset x="10" y="0"/>
@@ -208,7 +212,7 @@
 				</Anchors>
 				<Scripts>
 					<OnClick>
-						SmokeyLoot.StartOrEndRoll(this:GetParent().lootSlot)
+						SmokeyLoot.StartOrEndRoll(self:GetParent().lootSlot)
 					</OnClick>
 				</Scripts>
 			</Button>
@@ -225,34 +229,34 @@
 		</Frames>
 		<Scripts>
 			<OnLoad>
-				this:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-				this.hasItem = 1
+				self:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+				self.hasItem = 1
 			</OnLoad>
 			<OnEnter>
-				SmokeyLoot.Button_OnEnter(this)
+				SmokeyLoot.Button_OnEnter(self)
 			</OnEnter>
 			<OnLeave>
 				GameTooltip:Hide()
 				ResetCursor()
 			</OnLeave>
 			<OnUpdate>
-				CursorOnUpdate()
+				CursorOnUpdate(self)
 			</OnUpdate>
 			<OnClick>
-				SmokeyLoot.Button_OnClick(this)
+				SmokeyLoot.Button_OnClick(self)
 			</OnClick>
 		</Scripts>
 	</Button>
 	<EditBox name="SmokeyLootEditBoxTemplate" inherits="InputBoxTemplate" virtual="true" autoFocus="false">
 		<Size x="180" y="22"/>
 		<Scripts>
-			<OnEditFocusLost>
-				this:HighlightText(0, 0)
+			<OnEditFocusLost inherit="prepend">
+				self:HighlightText(0, 0)
 				SmokeyLootEditEntryFrame.editBoxInFocus = nil
 			</OnEditFocusLost>
-			<OnEditFocusGained>
-				this:HighlightText()
-				SmokeyLootEditEntryFrame.editBoxInFocus = this:GetID()
+			<OnEditFocusGained inherit="prepend">
+				self:HighlightText()
+				SmokeyLootEditEntryFrame.editBoxInFocus = self:GetID()
 			</OnEditFocusGained>
 		</Scripts>
 	</EditBox>

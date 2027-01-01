@@ -1,18 +1,28 @@
+local GetItemInfo = function(item)
+    local itemName, itemLink, itemQuality, itemLevel, itemMinLevel, itemType, itemSubType, itemStackCount, itemEquipLoc, itemTexture = C_Item.GetItemInfo(item)
+    return itemName, itemLink, itemQuality, itemMinLevel, itemType, itemSubType, itemStackCount, itemEquipLoc, itemTexture
+end
+local GetLootMethod = function()
+    local method, partyID, raidID = C_PartyInfo.GetLootMethod()
+    method = method == 1 and "roundrobin" or method == 2 and "master" or method == 3 and "group" or method == 4 and "needbeforegreed" or "freeforall"
+    return method, partyID, raidID
+end
+local GetItemQualityColor = function(q) local r,g,b,c = C_Item.GetItemQualityColor(q) return r,g,b,"|c"..c end
+
 local L = SmokeyLoot.L
 
 function SmokeyLoot.printf(f, ...)
-    DEFAULT_CHAT_FRAME:AddMessage("|cffabd473[SmokeyLoot]|r "..string.format(tostring(f), unpack(arg)))
+    print("|cffabd473[SmokeyLoot]|r "..string.format(tostring(f), ...))
 end
 
 function SmokeyLoot.debugprint(...)
     if not SmokeyLootConfig.debugMessages then return end
-    for i = 1, table.getn(arg) do arg[i] = tostring(arg[i]) end
-    DEFAULT_CHAT_FRAME:AddMessage("["..string.format("%.3f", GetTime()).."] "..table.concat(arg, " "))
+    print("["..string.format("%.3f", GetTime()).."] ", ...)
 end
 
 function SmokeyLoot.debugprintf(fmt, ...)
     if not SmokeyLootConfig.debugMessages then return end
-    DEFAULT_CHAT_FRAME:AddMessage("["..string.format("%.3f", GetTime()).."] "..string.format(tostring(fmt), unpack(arg)))
+    print("["..string.format("%.3f", GetTime()).."] "..string.format(tostring(fmt), ...))
 end
 
 function SmokeyLoot.strsplit(str, delimiter)

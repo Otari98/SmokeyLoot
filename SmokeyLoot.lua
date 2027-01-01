@@ -1,3 +1,32 @@
+local GetItemInfo = function(item)
+    local itemName, itemLink, itemQuality, itemLevel, itemMinLevel, itemType, itemSubType, itemStackCount, itemEquipLoc, itemTexture = C_Item.GetItemInfo(item)
+    return itemName, itemLink, itemQuality, itemMinLevel, itemType, itemSubType, itemStackCount, itemEquipLoc, itemTexture
+end
+local GetLootMethod = function()
+    local method, partyID, raidID = C_PartyInfo.GetLootMethod()
+    method = method == 1 and "roundrobin" or method == 2 and "master" or method == 3 and "group" or method == 4 and "needbeforegreed" or "freeforall"
+    return method, partyID, raidID
+end
+local SetLootMethod = function(method, lootMaster)
+    method = method == "roundrobin" and 1 or method == "master" and 2 or method == "group" and 3 or method == "needbeforegreed" and 4 or 0
+    return C_PartyInfo.SetLootMethod(method, lootMaster)
+end
+local SendAddonMessage = C_ChatInfo.SendAddonMessage
+local SendChatMessage = C_ChatInfo.SendChatMessage
+local GetNumRaidMembers = GetNumGroupMembers
+local GuildRoster = C_GuildInfo.GuildRoster
+local GetGuildInfoText = C_GuildInfo.GetInfoText
+local GetAddOnMetadata = C_AddOns.GetAddOnMetadata
+local IsRaidLeader = function() return UnitIsGroupLeader("player") end
+local IsRaidOfficer = function() return UnitIsGroupLeader("player") or UnitIsGroupAssistant("player") end
+local GetItemQualityColor = function(q) local r,g,b,c = C_Item.GetItemQualityColor(q) return r,g,b,"|c"..c end
+local LootSlotIsCoin = function(slot) return GetLootSlotType(slot) == Enum.LootSlotType.Money end
+local LootSlotIsItem = function(slot) return GetLootSlotType(slot) == Enum.LootSlotType.Item end
+local GetLootSlotInfo = function(slot)
+    local lootIcon, lootName, lootQuantity, currencyID, lootQuality, locked, isQuestItem, questID, isActive, isCoin = GetLootSlotInfo(slot)
+    return lootIcon, lootName, lootQuantity, lootQuality
+end
+
 local L = SmokeyLoot.L
 local Sauce = PizzaSauce
 
@@ -98,9 +127,9 @@ SmokeyLootDelayFrame.QueueFunction = function(delay, func)
 	table.insert(SmokeyLootDelayFrame.Queue, { executeTime = GetTime() + delay, func = func })
 end
 
-SmokeyLootDelayFrame:SetScript("OnUpdate", function()
+SmokeyLootDelayFrame:SetScript("OnUpdate", function(self, elapsed)
 	if SmokeyLootDelayFrame.dbElapsed and SmokeyLoot.PullingFrom then
-		SmokeyLootDelayFrame.dbElapsed = SmokeyLootDelayFrame.dbElapsed + arg1
+		SmokeyLootDelayFrame.dbElapsed = SmokeyLootDelayFrame.dbElapsed + elapsed
 		if SmokeyLootDelayFrame.dbElapsed >= SmokeyLootDelayFrame.dbTimeout then
 			SmokeyLootDelayFrame.dbElapsed = nil
 			SmokeyLoot.PullingFrom = nil
@@ -167,16 +196,16 @@ end
 CreateFrame("Frame", "SmokeyLootLootSourceFrame", WorldFrame)
 SmokeyLootLootSourceFrame:Hide()
 SmokeyLootLootSourceFrame.elapsed = 0
-SmokeyLootLootSourceFrame:SetScript("OnUpdate", function()
-	this.elapsed = this.elapsed + arg1
-	if this.elapsed < 0.2 then return end
-	this.elapsed = 0
-	local guid = SmokeyLoot.Item.lootSource
-	if guid and guid ~= "chest" then
-		if not UnitExists(guid) or not UnitIsDead(guid) then
-			SmokeyLoot.CancelRoll()
-		end
-	end
+SmokeyLootLootSourceFrame:SetScript("OnUpdate", function(self, elapsed)
+	-- self.elapsed = self.elapsed + elapsed
+	-- if self.elapsed < 0.2 then return end
+	-- self.elapsed = 0
+	-- local guid = SmokeyLoot.Item.lootSource
+	-- if guid and guid ~= "chest" then
+	-- 	if not UnitExists(guid) or not UnitIsDead(guid) then
+	-- 		SmokeyLoot.CancelRoll()
+	-- 	end
+	-- end
 end)
 
 function SmokeyLoot.OnLoad()
@@ -184,15 +213,6 @@ function SmokeyLoot.OnLoad()
 	table.insert(UISpecialFrames, "SmokeyLootDialogFrame")
 	SmokeyLootFrame:RegisterForDrag("LeftButton")
 	SmokeyLootFrame:RegisterEvent("ADDON_LOADED")
-	SmokeyLootFrame:RegisterEvent("GUILD_ROSTER_UPDATE")
-	SmokeyLootFrame:RegisterEvent("CHAT_MSG_ADDON")
-	SmokeyLootFrame:RegisterEvent("CHAT_MSG_SYSTEM")
-	SmokeyLootFrame:RegisterEvent("PARTY_MEMBERS_CHANGED")
-	SmokeyLootFrame:RegisterEvent("PARTY_LEADER_CHANGED")
-	SmokeyLootFrame:RegisterEvent("PARTY_LOOT_METHOD_CHANGED")
-	SmokeyLootFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
-	SmokeyLootFrame:RegisterEvent("RAID_ROSTER_UPDATE")
-    SmokeyLootFrame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 	PanelTemplates_SetNumTabs(SmokeyLootFrame, 3)
 	PanelTemplates_SetTab(SmokeyLootFrame, 1)
 end
@@ -261,10 +281,22 @@ function SmokeyLoot.RegisterBossEvents()
     end
 end
 
-function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
+function SmokeyLoot.OnEvent(event, ...)
+    local arg1, arg2, arg3, arg4 = ...
+
 	if event == "ADDON_LOADED" then
 		if arg1 ~= SmokeyLoot.AddonName then return end
 		SmokeyLootFrame:UnregisterEvent(event)
+
+        SmokeyLootFrame:RegisterEvent("GUILD_ROSTER_UPDATE")
+        SmokeyLootFrame:RegisterEvent("CHAT_MSG_ADDON")
+        SmokeyLootFrame:RegisterEvent("CHAT_MSG_SYSTEM")
+        SmokeyLootFrame:RegisterEvent("PARTY_LEADER_CHANGED")
+        SmokeyLootFrame:RegisterEvent("PARTY_LOOT_METHOD_CHANGED")
+        SmokeyLootFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+        SmokeyLootFrame:RegisterEvent("GROUP_ROSTER_UPDATE")
+        SmokeyLootFrame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+        C_ChatInfo.RegisterAddonMessagePrefix(SmokeyLoot.AddonName)
 
 		if not SMOKEYLOOT then SMOKEYLOOT = {} end
 		if not SMOKEYLOOT.DATABASE then SMOKEYLOOT.DATABASE = { date = 0 } end
@@ -323,7 +355,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
         SmokeyLoot.RegisterLootEvents()
         SmokeyLoot.RegisterBossEvents()
 
-	elseif event == "RAID_ROSTER_UPDATE" then
+	elseif event == "GROUP_ROSTER_UPDATE" then
 		-- debugprint(event)
 		SmokeyLoot.ResetRollers()
 		SmokeyLoot.EnableRaidControls()
@@ -941,7 +973,7 @@ function SmokeyLoot.OnEvent(event, arg1, arg2, arg3, arg4)
 						SmokeyLootDelayFrame.dbElapsed = 0
 						message = string.gsub(message, "%d+=%d+=", "")
 
-						for char, bonus in string.gfind(message, "(%a+);(%d+);") do
+						for char, bonus in string.gmatch(message, "(%a+);(%d+);") do
 							if char and tonumber(bonus) then
 								table.insert(SmokeyLoot.IncomingDB, {
 									itemID = itemID,
@@ -1111,7 +1143,7 @@ function SmokeyLoot.UpdateFrame(scrolling)
 			entry:SetID(entryIndex)
 			entry:Show()
 
-			if GetMouseFocus() == entry then
+			if entry:IsMouseOver() then
 				entry:Hide()
 				entry:Show()
 			end
@@ -1149,10 +1181,12 @@ function SmokeyLoot.Entry_OnLoad(self)
 	self.Column1 = _G[name.."Column1"]
 	self.Column2 = _G[name.."Column2"]
 	self.Column3 = _G[name.."Column3"]
+    self.Background:SetVertexColor(1, 1, 1, 0.2)
+    self.UpdateTooltip = SmokeyLoot.Entry_OnEnter
 end
 
 function SmokeyLoot.Entry_OnEnter(self)
-	self:SetBackdropColor(1, 1, 1, 0.5)
+	self.Background:SetVertexColor(1, 1, 1, 0.5)
 
 	local data = self.data
 	if not data then return end
@@ -1245,7 +1279,7 @@ function SmokeyLoot.Entry_OnEnter(self)
 end
 
 function SmokeyLoot.Entry_OnLeave(self)
-	self:SetBackdropColor(1, 1, 1, 0.2)
+    self.Background:SetVertexColor(1, 1, 1, 0.2)
 	GameTooltip:Hide()
 	SmokeyLootEntryTooltip:Hide()
 end
@@ -1281,8 +1315,8 @@ function SmokeyLoot.ChatInsertItemLink(itemID)
 		editBox = WIM_EditBoxInFocus
 	elseif MessageBox and MessageBox.whisperInput and MessageBox.whisperInput:IsVisible() then
 		editBox = MessageBox.whisperInput
-	elseif ChatFrameEditBox:IsVisible() then
-		editBox = ChatFrameEditBox
+	elseif ChatFrame1EditBox:IsVisible() then
+		editBox = ChatFrame1EditBox
 	end
 	local itemName, itemString, quality = GetItemInfo(itemID or 0)
 	if itemName and editBox then
@@ -1517,7 +1551,7 @@ function SmokeyLoot.StartOrEndRoll(slot)
 		local numRaidMembers = GetNumRaidMembers()
 		local _, _, _, _, _, _, myZone = GetRaidRosterInfo(numRaidMembers)
 		for i = 1, 40 do
-			local candidate = GetMasterLootCandidate(i)
+			local candidate = GetMasterLootCandidate(SmokeyLoot.Item.slot, i)
 			for j = 1, numRaidMembers do
 				local name, rank, subgroup, level, class, fileName, zone, online, isDead = GetRaidRosterInfo(j)
 				if name == candidate and zone == myZone and online then
@@ -1541,7 +1575,12 @@ function SmokeyLoot.StartOrEndRoll(slot)
 		else
 			SendChatMessage("Starting roll on "..link, IsRaidOfficer() and "RAID_WARNING" or "RAID")
 		end
-        local _, _, itemString = string.find(link, "(item:%d+:%d+:%d+:%d+)")
+        local _, _, itemString, id, enchant, suffix, unique = string.find(link, "(item:(%d+):(%d*):%d*:%d*:%d*:%d*:(%d*):(%d*))")
+        id = tonumber(id)
+        if enchant == "" then enchant = 0 end
+        if suffix == "" then suffix = 0 end
+        if unique == "" then unique = 0 end
+        itemString = string.format("item:%d:%d:%d:%d", id, enchant, suffix, unique)
 		local msg = string.format("StartRoll:%s;%d;", itemString, itemCount)
         SendAddonMessage(SmokeyLoot.AddonName, msg, "RAID")
 		SmokeyLootLootSourceFrame:Show()
@@ -1563,7 +1602,7 @@ function SmokeyLoot.StartOrEndRoll(slot)
 					name = SmokeyLoot.Item.winner
 				end
 				for i = 1, 40 do
-					if name == GetMasterLootCandidate(i) then
+					if name == GetMasterLootCandidate(SmokeyLoot.Item.slot, i) then
 						-- if SmokeyItem.lootSource ~= "chest" then
 							SmokeyLoot.Item.givenTo = name
 							-- SmokeyItem.recieved = nil
@@ -1741,7 +1780,7 @@ function SmokeyLoot.Import()
     end
 
     local newInstance
-    for itemID in string.gfind(text, "(%d+),%a+") do
+    for itemID in string.gmatch(text, "(%d+),%a+") do
 		itemID = tonumber(itemID)
         local raid = SmokeyLoot.RaidFromItemID[itemID]
         if not newInstance and raid then
@@ -1773,7 +1812,7 @@ function SmokeyLoot.Import()
     listwipe(Roster)
     for i = 1, GetNumRaidMembers() do Roster[GetRaidRosterInfo(i)] = true end
 
-	for itemID, char in string.gfind(text, "(%d+),(%a+)") do
+	for itemID, char in string.gmatch(text, "(%d+),(%a+)") do
 		itemID = tonumber(itemID)
 		-- get players bonus on this item
 		local bonus = 0
@@ -1864,7 +1903,7 @@ do
         local database = copytable(SMOKEYLOOT.DATABASE)
         local raid = copytable(SMOKEYLOOT.RAID)
         local removed = {}
-        table.setn(changes, 0)
+        table.wipe(changes)
 
         for i = table.getn(raid), 1, -1 do
             local raidEntry = raid[i]
@@ -1923,7 +1962,6 @@ do
             changes[n][1] = string.format(RED_FONT_COLOR_CODE.."-|r %s", SmokeyLoot.GetColoredItemName(value.itemID))
             changes[n][2] = SmokeyLoot.GetColoredGuildMemberName(value.char)
             changes[n][3] = string.format(RED_FONT_COLOR_CODE.."(%d)|r", value.bonus)
-            table.setn(changes, n)
         end
 
         for _, raidEntry in ipairs(raid) do
@@ -1962,7 +2000,6 @@ do
                 if not changes[n] then changes[n] = {} end
                 changes[n][1] = string.format(GREEN_FONT_COLOR_CODE.."+|r %s", SmokeyLoot.GetColoredItemName(raidEntry.itemID))
                 changes[n][2] = SmokeyLoot.GetColoredGuildMemberName(raidEntry.char)
-                table.setn(changes, n)
                 if not SmokeyLoot.GetBonus(raidEntry.itemID, raidEntry.char) then
                     -- this is new regular entry
                     table.insert(database, { char = raidEntry.char, itemID = raidEntry.itemID, bonus = newBonus })
@@ -2183,18 +2220,33 @@ function SmokeyLoot.GetRemoteVersion()
 	return time, date("%d/%m/%y %H:%M:%S", time), name
 end
 
+StaticPopupDialogs["SMOKEYLOOT_GUILD_INFO_TEXT"] = {
+	text = "Set last line of guild info to this:",
+    hasEditBox = true,
+	button1 = OKAY,
+    OnShow = function(dialog, data)
+        local editBox = dialog:GetEditBox()
+        editBox:SetText(data)
+        editBox:SetFocus()
+        editBox:HighlightText()
+    end,
+	timeout = 0,
+	whileDead = 1,
+}
+
 function SmokeyLoot.SetRemoteVersion()
 	if not IsOfficer() then return 	end
 
 	GuildRoster()
-	SMOKEYLOOT.DATABASE.date = time()
-	local stamp = UnitName("player")..SMOKEYLOOT.DATABASE.date
-	local guildInfo = GetGuildInfoText()
-	guildInfo = string.gsub(GetGuildInfoText(), "\n%a*%d+$", "")
-	guildInfo = guildInfo.."\n"..stamp
-	SetGuildInfoText(guildInfo)
-
-    printf("New date has been set: %s", date("%d/%m/%y %H:%M:%S", SMOKEYLOOT.DATABASE.date))
+    local number = time()
+	SMOKEYLOOT.DATABASE.date = number
+	local stamp = UnitName("player")..number
+	-- local guildInfo = GetGuildInfoText()
+	-- guildInfo = string.gsub(GetGuildInfoText(), "\n%a*%d+$", "")
+	-- guildInfo = guildInfo.."\n"..stamp
+	-- SetGuildInfoText(guildInfo)
+    -- printf("New date has been set: %s", date("%d/%m/%y %H:%M:%S", number))
+    StaticPopup_Show("SMOKEYLOOT_GUILD_INFO_TEXT", nil, nil, stamp)
 end
 
 function SmokeyLoot.UpdateHR()
@@ -2415,8 +2467,8 @@ function SmokeyLoot.Button_OnClick(self)
 		DressUpItemLink(GetLootSlotLink(self.lootSlot))
 
 	elseif IsShiftKeyDown() then
-		if ChatFrameEditBox:IsVisible() then
-			ChatFrameEditBox:Insert(GetLootSlotLink(self.lootSlot))
+		if ChatFrame1EditBox:IsVisible() then
+			ChatFrame1EditBox:Insert(GetLootSlotLink(self.lootSlot))
 		end
 	end
 end
@@ -2488,7 +2540,7 @@ function SmokeyLoot.AnnounceLoot()
 
 		local length = string.len(msg)
 
-		while LootLinks[i] and length + string.len(LootLinks[i]) <= ChatFrameEditBox:GetMaxBytes() do
+		while LootLinks[i] and length + string.len(LootLinks[i]) <= ChatFrame1EditBox:GetMaxBytes() do
 			msg = msg..LootLinks[i]
 			length = string.len(msg)
 			i = i + 1
